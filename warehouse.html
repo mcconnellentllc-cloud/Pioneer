@@ -489,10 +489,8 @@
         var PKG_BREAKDOWN = {
             'P0075AM':{bag:250,box50:150,box40:80},
             'P0075Q':{bag:6,box50:200,box40:0},
-            'P0157AMXT':{bag:87,box50:400,box40:0},
             'P03115V':{bag:46,box50:50,box40:0},
             'P03357PCUE':{bag:10,box50:150,box40:0},
-            'P0339Q':{bag:0,box50:0,box40:80},
             'P04651V':{bag:60,box50:150,box40:0},
             'P05081AML':{bag:38,box50:0,box40:0},
             'P05081PCUE':{bag:78,box50:200,box40:80},
@@ -507,15 +505,12 @@
             'P1122AML':{bag:84,box50:1350,box40:240},
             'P11259PCE':{bag:150,box50:100,box40:0},
             'P1244AM':{bag:0,box50:200,box40:0},
-            'P12517PCUE':{bag:37,box50:80,box40:0},
             'P12517V':{bag:61,box50:350,box40:0},
             'P12904V':{bag:0,box50:50,box40:0},
             'P13777PCUE':{bag:0,box50:0,box40:40},
             'P13777V':{bag:29,box50:50,box40:0},
             'P14364PCUE':{bag:0,box50:100,box40:0},
             'P1548AM':{bag:0,box50:100,box40:0},
-            'P9845PCE':{bag:0,box50:50,box40:0},
-            'P9845V':{bag:24,box50:0,box40:0}
         };
 
         var BRACE_SLOTS = ['N2','N4','N7','N9','N11'];
@@ -539,36 +534,34 @@
             return 'rgb(' + Math.round(168+t2*77) + ',' + Math.round(85+t2*73) + ',' + Math.round(247-t2*236) + ')';
         }
 
-        // ---- Suggested layout (CRM-sorted, packed west, boxes N, bags S) ----
+        // ---- Suggested layout (only products with supply > 0, packed west) ----
         var DEFAULT_LAYOUT = {
             // NORTH (Boxes) — lowest CRM at N12 (west), highest at N1 (east/door)
-            'N12':{product:'P0075AM',pkg:'50-box',qty:150,notes:'+P0075Q (200×50), P9845PCE (50×50) boxes'},
-            'N11':{product:'P0339Q',pkg:'40-box',qty:80,notes:'+P03115V (50×50), P03357PCUE (150×50) boxes'},
-            'N10':{product:'P04651V',pkg:'50-box',qty:150,notes:'+P0157AMXT (400×50) Stop Sell'},
+            'N12':{product:'P0075AM',pkg:'50-box',qty:150,notes:'+P0075Q (200×50) boxes'},
+            'N11':{product:'P03115V',pkg:'50-box',qty:50,notes:'+P03357PCUE (150×50) boxes'},
+            'N10':{product:'P04651V',pkg:'50-box',qty:150,notes:''},
             'N9':{product:'P05466V',pkg:'50-box',qty:650,notes:'+200×40-box'},
             'N8':{product:'P05081PCUE',pkg:'50-box',qty:200,notes:'+80×40, P0859AM (50×50), P08215PCUE (50×50)'},
             'N7':{product:'P08527V',pkg:'50-box',qty:1300,notes:'+120×40-box'},
             'N6':{product:'P09076PCE',pkg:'50-box',qty:350,notes:'+P0995AM (100×50, 80×40)'},
             'N5':{product:'P1122AML',pkg:'50-box',qty:1350,notes:'+240×40-box'},
             'N4':{product:'P11259PCE',pkg:'50-box',qty:100,notes:'+P10300PCE (50×50)'},
-            'N3':{product:'P12517V',pkg:'50-box',qty:350,notes:'+P1244AM (200×50), P12517PCUE (80×50)'},
+            'N3':{product:'P12517V',pkg:'50-box',qty:350,notes:'+P1244AM (200×50)'},
             'N2':{product:'P13777V',pkg:'50-box',qty:50,notes:'+P12904V (50×50), P13777PCUE (40×40)'},
             'N1':{product:'P1548AM',pkg:'50-box',qty:100,notes:'+P14364PCUE (100×50)'},
             // SOUTH (Bags) — lowest CRM at S21 (west), highest near door
             // S1-S4 = equipment, S22 = milo, S23 = treater
-            'S21':{product:'P9845V',pkg:'bag',qty:24,notes:'+P0075Q (6 bags)'},
-            'S20':{product:'P0075AM',pkg:'bag',qty:250,notes:''},
-            'S19':{product:'P0157AMXT',pkg:'bag',qty:87,notes:'Stop Sell'},
-            'S18':{product:'P03115V',pkg:'bag',qty:46,notes:'+P03357PCUE (10 bags)'},
-            'S17':{product:'P04651V',pkg:'bag',qty:60,notes:''},
-            'S16':{product:'P05466V',pkg:'bag',qty:210,notes:''},
-            'S15':{product:'P05081PCUE',pkg:'bag',qty:78,notes:'+P05081AML (38 bags) Stop Sell'},
-            'S14':{product:'P08527V',pkg:'bag',qty:53,notes:'+P0859AM (22 bags)'},
-            'S13':{product:'P09076PCE',pkg:'bag',qty:20,notes:'+P10300PCE (30 bags)'},
-            'S12':{product:'P1122AML',pkg:'bag',qty:84,notes:''},
-            'S11':{product:'P11259PCE',pkg:'bag',qty:150,notes:''},
-            'S10':{product:'P12517V',pkg:'bag',qty:61,notes:'+P12517PCUE (37 bags)'},
-            'S9':{product:'P13777V',pkg:'bag',qty:29,notes:''}
+            'S21':{product:'P0075AM',pkg:'bag',qty:250,notes:'+P0075Q (6 bags)'},
+            'S20':{product:'P03115V',pkg:'bag',qty:46,notes:'+P03357PCUE (10 bags)'},
+            'S19':{product:'P04651V',pkg:'bag',qty:60,notes:''},
+            'S18':{product:'P05466V',pkg:'bag',qty:210,notes:''},
+            'S17':{product:'P05081PCUE',pkg:'bag',qty:78,notes:'+P05081AML (38 bags)'},
+            'S16':{product:'P08527V',pkg:'bag',qty:53,notes:'+P0859AM (22 bags)'},
+            'S15':{product:'P09076PCE',pkg:'bag',qty:20,notes:'+P10300PCE (30 bags)'},
+            'S14':{product:'P1122AML',pkg:'bag',qty:84,notes:''},
+            'S13':{product:'P11259PCE',pkg:'bag',qty:150,notes:''},
+            'S12':{product:'P12517V',pkg:'bag',qty:61,notes:''},
+            'S11':{product:'P13777V',pkg:'bag',qty:29,notes:''}
         };
 
         // ---- Slot assignments (localStorage) ----
