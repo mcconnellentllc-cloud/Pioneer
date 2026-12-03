@@ -343,7 +343,7 @@
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Product / Subproduct</th><th>CRM</th><th>Status</th><th>Comments</th><th style="text-align:right">Total Supply</th><th style="text-align:right">Total Invoiced</th><th style="text-align:right">Supply Remaining</th><th style="text-align:right">Total Physical</th><th>Assigned To</th></tr>
+                        <tr><th>Product / Subproduct</th><th>CRM</th><th>Status</th><th>Comments</th><th style="text-align:right">Supply</th><th style="text-align:right">Invoiced</th><th style="text-align:right">Remaining</th><th style="text-align:right">Physical</th><th style="text-align:right">Bags</th><th style="text-align:right">50-Box</th><th style="text-align:right">40-Box</th><th>Assigned To</th></tr>
                     </thead>
                     <tbody id="inv-body"></tbody>
                 </table>
@@ -1095,6 +1095,16 @@
                 var statusClass = (item.status === 'Stop Sell' || item.status === 'Limited' || item.status === 'Supply Under Review') ? 'text-red' : '';
                 var commentHtml = item.comment ? '<span class="comment-text" title="' + item.comment + '">' + item.comment + '</span>' : '<span class="text-dim">—</span>';
 
+                var bags = 0, box50 = 0, box40 = 0;
+                if (item.subs) {
+                    item.subs.forEach(function(sub) {
+                        var c3 = sub.code.charAt(2);
+                        if (c3 === '0') bags += sub.sup;
+                        else if (c3 === '6') box50 += sub.sup;
+                        else if (c3 === '8') box40 += sub.sup;
+                    });
+                }
+
                 var tr = document.createElement('tr');
                 tr.className = 'product-row' + (isOversold ? ' row-oversold' : hasPhysical ? ' row-physical' : isExcess ? ' row-excess' : '');
                 tr.setAttribute('data-target', prodId);
@@ -1107,6 +1117,9 @@
                     '<td class="num">' + item.inv.toLocaleString() + '</td>' +
                     '<td class="num ' + (item.rem < 0 ? 'text-red' : 'text-green') + '">' + item.rem.toLocaleString() + '</td>' +
                     '<td class="num ' + (item.phys > 0 ? 'text-yellow' : 'text-dim') + '">' + (item.phys > 0 ? item.phys.toLocaleString() : '—') + '</td>' +
+                    '<td class="num ' + (bags > 0 ? 'text-accent' : 'text-dim') + '">' + (bags > 0 ? bags.toLocaleString() : '—') + '</td>' +
+                    '<td class="num ' + (box50 > 0 ? 'text-accent' : 'text-dim') + '">' + (box50 > 0 ? box50.toLocaleString() : '—') + '</td>' +
+                    '<td class="num ' + (box40 > 0 ? 'text-accent' : 'text-dim') + '">' + (box40 > 0 ? box40.toLocaleString() : '—') + '</td>' +
                     '<td>' + (slot ? '<span class="badge badge-green">' + slot + '</span>' : '<span class="text-dim">—</span>') + '</td>';
 
                 tr.addEventListener('click', function() {
@@ -1131,6 +1144,7 @@
                             '<td class="num">' + sub.inv.toLocaleString() + '</td>' +
                             '<td class="num ' + (subRem < 0 ? 'text-red' : subRem > 0 ? 'text-green' : '') + '">' + subRem.toLocaleString() + '</td>' +
                             '<td class="num ' + (sub.phys > 0 ? 'text-yellow' : 'text-dim') + '">' + (sub.phys > 0 ? sub.phys.toLocaleString() : '—') + '</td>' +
+                            '<td></td><td></td><td></td>' +
                             '<td></td>';
                         tbody.appendChild(sr);
                     });
