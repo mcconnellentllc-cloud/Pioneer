@@ -548,8 +548,67 @@
             return 'rgb(' + Math.round(168+t2*77) + ',' + Math.round(85+t2*73) + ',' + Math.round(247-t2*236) + ')';
         }
 
-        // ---- Suggested layout (empty — user will assign manually) ----
-        var DEFAULT_LAYOUT = {};
+        // ---- Suggested layout (CRM-sorted, packed west, by volume) ----
+        // North = boxes, South = bags. CRM low at west (N12/S23), high at east (N1/door)
+        // ~750 box-units per normal row, ~700 for brace rows
+        var DEFAULT_LAYOUT = {
+            // NORTH WALL — BOXES
+            // N12 (CRM 100): P0075AM (150×50 + 80×40) + P0075Q (200×50) = 430 units
+            'N12':{product:'P0075AM',pkg:'50-box',qty:230,notes:'+P0075Q (200×50-box)'},
+            // N11 (CRM 103-104, brace): P03115V + P03357PCUE + P04651V = 350 units
+            'N11':{product:'P03357PCUE',pkg:'50-box',qty:150,notes:'+P03115V (50×50), P04651V (150×50)'},
+            // N10 (CRM 105): P05466V (650×50 + 200×40 = 850) — full row
+            'N10':{product:'P05466V',pkg:'50-box',qty:850,notes:'650×50-box + 200×40-box'},
+            // N9 (CRM 105, brace): P05466V overflow + P05081PCUE (200×50 + 80×40 = 280)
+            'N9':{product:'P05081PCUE',pkg:'50-box',qty:280,notes:'200×50 + 80×40, shares w/ P05466V overflow'},
+            // N8 (CRM 108): P08527V (1300×50 + 120×40 = 1420) — needs 2 rows
+            'N8':{product:'P08527V',pkg:'50-box',qty:1420,notes:'1300×50 + 120×40, overflows N7'},
+            // N7 (CRM 108, brace): P08527V overflow + P0859AM (50) + P08215PCUE (50)
+            'N7':{product:'P08527V',pkg:'50-box',qty:0,notes:'overflow + P0859AM (50), P08215PCUE (50)'},
+            // N6 (CRM 109-110): P09076PCE (350) + P0995AM (100×50 + 80×40) + P10300PCE (50) = 580
+            'N6':{product:'P09076PCE',pkg:'50-box',qty:350,notes:'+P0995AM (180), P10300PCE (50)'},
+            // N5 (CRM 111): P1122AML (1350×50 + 240×40 = 1590) — needs 2-3 rows
+            'N5':{product:'P1122AML',pkg:'50-box',qty:1590,notes:'1350×50 + 240×40, overflows N4'},
+            // N4 (CRM 111, brace): P1122AML overflow
+            'N4':{product:'P1122AML',pkg:'50-box',qty:0,notes:'P1122AML overflow'},
+            // N3 (CRM 111-112): P11259PCE (100) + P1244AM (200) = 300
+            'N3':{product:'P1244AM',pkg:'50-box',qty:200,notes:'+P11259PCE (100×50)'},
+            // N2 (CRM 112-113, brace): P12517V (350) + P12904V (50) + P13777V (50) + P13777PCUE (40×40) = 490
+            'N2':{product:'P12517V',pkg:'50-box',qty:350,notes:'+P12904V (50), P13777V (50), P13777PCUE (40×40)'},
+            // N1 (CRM 114-115): P14364PCUE (100) + P1548AM (100) = 200
+            'N1':{product:'P14364PCUE',pkg:'50-box',qty:100,notes:'+P1548AM (100×50)'},
+            // SOUTH WALL — BAGS
+            // S1-S4 = equipment
+            // S23 (CRM 100): P0075AM (250) + P0075Q (6)
+            'S23':{product:'P0075AM',pkg:'bag',qty:250,notes:'+P0075Q (6 bags)'},
+            // S22 (CRM 103): P03115V (86) + P03357PCUE (10)
+            'S22':{product:'P03115V',pkg:'bag',qty:86,notes:'+P03357PCUE (10 bags)'},
+            // S21 (CRM 104): P04651V (60)
+            'S21':{product:'P04651V',pkg:'bag',qty:60,notes:''},
+            // S20 (CRM 105): P05466V (210)
+            'S20':{product:'P05466V',pkg:'bag',qty:210,notes:''},
+            // S19 (CRM 105-106): P05081PCUE (78) + P05081AML (38) + P0622Q (1)
+            'S19':{product:'P05081PCUE',pkg:'bag',qty:78,notes:'+P05081AML (38), P0622Q (1)'},
+            // S18 (CRM 108): P08527V (53) + P0859AM (22)
+            'S18':{product:'P08527V',pkg:'bag',qty:53,notes:'+P0859AM (22 bags)'},
+            // S17 (CRM 109-110): P09076PCE (20) + P10300PCE (30)
+            'S17':{product:'P09076PCE',pkg:'bag',qty:20,notes:'+P10300PCE (30 bags)'},
+            // S16 (CRM 111): P1122AML (84)
+            'S16':{product:'P1122AML',pkg:'bag',qty:84,notes:''},
+            // S15 (CRM 111): P11259PCE (150)
+            'S15':{product:'P11259PCE',pkg:'bag',qty:150,notes:''},
+            // S14 (CRM 112): P12517V (61)
+            'S14':{product:'P12517V',pkg:'bag',qty:61,notes:''},
+            // S13 (CRM 113): P13777V (29)
+            'S13':{product:'P13777V',pkg:'bag',qty:29,notes:''},
+            // S12: Soybeans — P22Z02E + P24Z55PE + P26Z24E
+            'S12':{product:'P22Z02E',pkg:'bag',qty:100,notes:'+P24Z55PE (87), P26Z24E (200) — Soybeans'},
+            // S11: Sorghum + Sudan — 86P20 + 877F
+            'S11':{product:'86P20',pkg:'bag',qty:115,notes:'+877F (15) — Sorghum'},
+            // S10: Misc — 10323 + 11417 (physical on-hand only)
+            'S10':{product:'10323',pkg:'bag',qty:20,notes:'+11417 (35 phys) — Misc'}
+            // S5-S9: Empty (near door)
+        };
 
         // ---- Slot assignments (localStorage) ----
         var STORAGE_KEY = 'warehouseSlots_2027';
