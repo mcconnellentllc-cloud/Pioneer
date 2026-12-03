@@ -189,6 +189,20 @@
         .tag-excess { background: rgba(210,153,34,0.2); color: var(--yellow); }
         .tag-onhand { background: rgba(63,185,80,0.2); color: var(--green); }
 
+        /* Expandable inventory rows */
+        tr.product-row { cursor: pointer; }
+        tr.product-row td { font-weight: 600; }
+        tr.product-row:hover td { background: rgba(88,166,255,0.08); }
+        tr.product-row td:first-child .expand-icon { display:inline-block; width:14px; font-size:0.7rem; color:var(--text-dim); transition:transform 0.15s; margin-right:2px; }
+        tr.product-row.expanded td:first-child .expand-icon { transform:rotate(90deg); }
+        tr.sub-row { display: none; }
+        tr.sub-row.visible { display: table-row; }
+        tr.sub-row td { padding-top:2px; padding-bottom:2px; font-size:0.75rem; color:var(--text-dim); border-top:none; }
+        tr.sub-row td:first-child { padding-left:1.75rem; }
+        tr.sub-row:hover td { background: rgba(88,166,255,0.04); color:var(--text-sec); }
+        .pkg-decode { color:var(--text-dim); font-size:0.65rem; margin-left:4px; }
+        .comment-text { font-size:0.65rem; color:var(--yellow); max-width:180px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+
         /* Modal */
         .modal-overlay {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
@@ -329,7 +343,7 @@
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Product</th><th>CRM</th><th style="text-align:right">Bags</th><th style="text-align:right">50-Box</th><th style="text-align:right">40-Box</th><th style="text-align:right">Supply</th><th style="text-align:right">Invoiced</th><th style="text-align:right">Remaining</th><th style="text-align:right">Physical</th><th>Status</th><th>Assigned To</th></tr>
+                        <tr><th>Product / Subproduct</th><th>CRM</th><th>Status</th><th>Comments</th><th style="text-align:right">Total Supply</th><th style="text-align:right">Total Invoiced</th><th style="text-align:right">Supply Remaining</th><th style="text-align:right">Total Physical</th><th>Assigned To</th></tr>
                     </thead>
                     <tbody id="inv-body"></tbody>
                 </table>
@@ -428,50 +442,234 @@
 
         // ---- Inventory data (Agency Units Report 12/3/2026) ----
         var INVENTORY = [
-            {prod:'P00549PCE',sup:40,inv:0,rem:40,phys:0,status:'Limited'},
-            {prod:'P00549V',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell'},
-            {prod:'P0075AM',sup:498,inv:479,rem:19,phys:0,status:'Keep Sell'},
-            {prod:'P0075Q',sup:492,inv:206,rem:286,phys:6,status:'Keep Sell'},
-            {prod:'P0157AMXT',sup:0,inv:487,rem:-487,phys:0,status:'Stop Sell'},
-            {prod:'P02405V',sup:180,inv:0,rem:180,phys:0,status:'Keep Sell'},
-            {prod:'P03115V',sup:271,inv:145,rem:126,phys:0,status:'Stop Sell'},
-            {prod:'P03357PCUE',sup:180,inv:260,rem:-80,phys:0,status:'Keep Sell'},
-            {prod:'P0339Q',sup:0,inv:80,rem:-80,phys:0,status:'Stop Sell'},
-            {prod:'P04651V',sup:305,inv:0,rem:305,phys:210,status:'Keep Sell'},
-            {prod:'P0487Q',sup:40,inv:0,rem:40,phys:0,status:'Keep Sell'},
-            {prod:'P05081AML',sup:38,inv:922,rem:-884,phys:38,status:'Stop Sell'},
-            {prod:'P05081PCUE',sup:1066,inv:248,rem:818,phys:60,status:'Limited'},
-            {prod:'P05466V',sup:1075,inv:1109,rem:-34,phys:810,status:'Keep Sell'},
-            {prod:'P0622Q',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell'},
-            {prod:'P08215PCUE',sup:150,inv:0,rem:150,phys:0,status:'Keep Sell'},
-            {prod:'P08527V',sup:1490,inv:1339,rem:151,phys:400,status:'Keep Sell'},
-            {prod:'P0859AM',sup:87,inv:322,rem:-235,phys:22,status:'Keep Sell'},
-            {prod:'P09076PCE',sup:370,inv:250,rem:120,phys:0,status:'Keep Sell'},
-            {prod:'P0995AM',sup:378,inv:100,rem:278,phys:80,status:'Keep Sell'},
-            {prod:'P10300PCE',sup:95,inv:30,rem:65,phys:0,status:'Stop Sell'},
-            {prod:'P10705V',sup:20,inv:0,rem:20,phys:0,status:'Limited'},
-            {prod:'P1122AML',sup:1700,inv:1734,rem:-34,phys:0,status:'Keep Sell'},
-            {prod:'P11259PCE',sup:260,inv:275,rem:-15,phys:150,status:'Keep Sell'},
-            {prod:'P1244AM',sup:360,inv:100,rem:260,phys:200,status:'Keep Sell'},
-            {prod:'P12517PCUE',sup:0,inv:117,rem:-117,phys:0,status:'Keep Sell'},
-            {prod:'P12517V',sup:530,inv:410,rem:120,phys:150,status:'Supply Under Review'},
-            {prod:'P12904AML',sup:51,inv:0,rem:51,phys:0,status:'Keep Sell'},
-            {prod:'P12904V',sup:50,inv:50,rem:0,phys:0,status:'Keep Sell'},
-            {prod:'P13777PCUE',sup:50,inv:92,rem:-42,phys:0,status:'Keep Sell'},
-            {prod:'P13777V',sup:154,inv:78,rem:76,phys:0,status:'Keep Sell'},
-            {prod:'P14364PCUE',sup:300,inv:0,rem:300,phys:100,status:'Keep Sell'},
-            {prod:'P14830AML',sup:4,inv:0,rem:4,phys:0,status:'Stop Sell'},
-            {prod:'P1548AM',sup:128,inv:150,rem:-22,phys:0,status:'Keep Sell'},
-            {prod:'P9845PCE',sup:0,inv:50,rem:-50,phys:0,status:'Limited'},
-            {prod:'P9845V',sup:0,inv:24,rem:-24,phys:0,status:'Limited'},
-            {prod:'P99491V',sup:73,inv:0,rem:73,phys:0,status:'Keep Sell'},
-            {prod:'P22Z02E',sup:100,inv:40,rem:60,phys:0,status:'Keep Sell',line:'Soybeans'},
-            {prod:'P24Z55PE',sup:87,inv:0,rem:87,phys:0,status:'Keep Sell',line:'Soybeans'},
-            {prod:'P26Z24E',sup:200,inv:0,rem:200,phys:0,status:'Keep Sell',line:'Soybeans'},
-            {prod:'86P20',sup:115,inv:115,rem:0,phys:0,status:'Keep Sell',line:'Sorghum'},
-            {prod:'877F',sup:15,inv:15,rem:0,phys:0,status:'Keep Sell',line:'Sorghum Sudan'},
-            {prod:'10323',sup:0,inv:0,rem:0,phys:20,status:'N/A',line:'Misc'},
-            {prod:'11417',sup:0,inv:0,rem:0,phys:35,status:'N/A',line:'Misc'}
+            {prod:'P00549PCE',sup:40,inv:0,rem:40,phys:0,status:'Limited',comment:'Carryover only. Limited Availability',subs:[
+                {code:'NATS',sup:40,inv:0,phys:0}
+            ]},
+            {prod:'P00549V',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell',comment:'Carryover only. Limited Availability',subs:[
+                {code:'NATS',sup:30,inv:0,phys:0}
+            ]},
+            {prod:'P0075AM',sup:498,inv:479,rem:19,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:18,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:217,phys:0},
+                {code:'NI04',sup:32,inv:32,phys:0},
+                {code:'NI0S',sup:218,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:150,phys:0},
+                {code:'NI6S',sup:150,inv:0,phys:0},
+                {code:'NI84',sup:80,inv:80,phys:0}
+            ]},
+            {prod:'P0075Q',sup:492,inv:206,rem:286,phys:6,status:'Keep Sell',subs:[
+                {code:'N801',sup:0,inv:6,phys:0},
+                {code:'N802',sup:6,inv:0,phys:6},
+                {code:'N862',sup:0,inv:150,phys:0},
+                {code:'N867',sup:0,inv:50,phys:0},
+                {code:'N86S',sup:200,inv:0,phys:0},
+                {code:'NATS',sup:286,inv:0,phys:0}
+            ]},
+            {prod:'P0157AMXT',sup:0,inv:487,rem:-487,phys:0,status:'Stop Sell',comment:'Carryover only. Limited Availability',subs:[
+                {code:'N801',sup:0,inv:37,phys:0},
+                {code:'N804',sup:0,inv:50,phys:0},
+                {code:'N861',sup:0,inv:400,phys:0}
+            ]},
+            {prod:'P02405V',sup:180,inv:0,rem:180,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:180,inv:0,phys:0}
+            ]},
+            {prod:'P03115V',sup:271,inv:145,rem:126,phys:0,status:'Stop Sell',comment:'Storm damage impact. Do not anticipate significant upside',subs:[
+                {code:'NATB',sup:40,inv:0,phys:0},
+                {code:'NATS',sup:135,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:45,phys:0},
+                {code:'NI0S',sup:46,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:100,phys:0},
+                {code:'NI6S',sup:50,inv:0,phys:0}
+            ]},
+            {prod:'P03357PCUE',sup:180,inv:260,rem:-80,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:20,inv:0,phys:0},
+                {code:'NI04',sup:10,inv:10,phys:0},
+                {code:'NI61',sup:150,inv:250,phys:0}
+            ]},
+            {prod:'P0339Q',sup:0,inv:80,rem:-80,phys:0,status:'Stop Sell',comment:'Carryover only. Limited Availability',subs:[
+                {code:'N884',sup:0,inv:80,phys:0}
+            ]},
+            {prod:'P04651V',sup:305,inv:0,rem:305,phys:210,status:'Keep Sell',subs:[
+                {code:'NATS',sup:95,inv:0,phys:0},
+                {code:'NI04',sup:60,inv:0,phys:60},
+                {code:'NI61',sup:150,inv:0,phys:150}
+            ]},
+            {prod:'P0487Q',sup:40,inv:0,rem:40,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:40,inv:0,phys:0}
+            ]},
+            {prod:'P05081AML',sup:38,inv:922,rem:-884,phys:38,status:'Stop Sell',comment:'Carryover only. Limited Availability',subs:[
+                {code:'NI01',sup:0,inv:92,phys:0},
+                {code:'NI02',sup:38,inv:0,phys:38},
+                {code:'NI04',sup:0,inv:30,phys:0},
+                {code:'NI61',sup:0,inv:800,phys:0}
+            ]},
+            {prod:'P05081PCUE',sup:1066,inv:248,rem:818,phys:60,status:'Limited',subs:[
+                {code:'NATS',sup:708,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:100,phys:0},
+                {code:'NI04',sup:18,inv:18,phys:0},
+                {code:'NI07',sup:60,inv:0,phys:60},
+                {code:'NI61',sup:0,inv:50,phys:0},
+                {code:'NI6S',sup:200,inv:0,phys:0},
+                {code:'NI84',sup:80,inv:80,phys:0}
+            ]},
+            {prod:'P05466V',sup:1075,inv:1109,rem:-34,phys:810,status:'Keep Sell',subs:[
+                {code:'N701',sup:60,inv:0,phys:60},
+                {code:'N761',sup:100,inv:0,phys:100},
+                {code:'N762',sup:250,inv:200,phys:250},
+                {code:'N767',sup:0,inv:150,phys:0},
+                {code:'NATS',sup:15,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:109,phys:0},
+                {code:'NI04',sup:0,inv:30,phys:0},
+                {code:'NI07',sup:150,inv:0,phys:150},
+                {code:'NI61',sup:50,inv:500,phys:50},
+                {code:'NI6S',sup:250,inv:0,phys:0},
+                {code:'NI84',sup:200,inv:120,phys:200}
+            ]},
+            {prod:'P0622Q',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell',subs:[
+                {code:'N80S',sup:1,inv:0,phys:0},
+                {code:'NATS',sup:29,inv:0,phys:0}
+            ]},
+            {prod:'P08215PCUE',sup:150,inv:0,rem:150,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:100,inv:0,phys:0},
+                {code:'NI6S',sup:50,inv:0,phys:0}
+            ]},
+            {prod:'P08527V',sup:1490,inv:1339,rem:151,phys:400,status:'Keep Sell',subs:[
+                {code:'N762',sup:50,inv:100,phys:50},
+                {code:'N767',sup:0,inv:50,phys:0},
+                {code:'N76S',sup:100,inv:0,phys:0},
+                {code:'NATS',sup:17,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:26,phys:0},
+                {code:'NI04',sup:5,inv:63,phys:0},
+                {code:'NI0S',sup:48,inv:0,phys:0},
+                {code:'NI61',sup:350,inv:900,phys:350},
+                {code:'NI6S',sup:800,inv:0,phys:0},
+                {code:'NI84',sup:120,inv:200,phys:0}
+            ]},
+            {prod:'P0859AM',sup:87,inv:322,rem:-235,phys:22,status:'Keep Sell',subs:[
+                {code:'N702',sup:22,inv:0,phys:22},
+                {code:'N707',sup:0,inv:22,phys:0},
+                {code:'N767',sup:0,inv:300,phys:0},
+                {code:'N76S',sup:50,inv:0,phys:0},
+                {code:'NATS',sup:15,inv:0,phys:0}
+            ]},
+            {prod:'P09076PCE',sup:370,inv:250,rem:120,phys:0,status:'Keep Sell',subs:[
+                {code:'N76S',sup:100,inv:0,phys:0},
+                {code:'NI0S',sup:20,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:250,phys:0},
+                {code:'NI6S',sup:250,inv:0,phys:0}
+            ]},
+            {prod:'P0995AM',sup:378,inv:100,rem:278,phys:80,status:'Keep Sell',comment:'Storm damage impact. Do not anticipate significant upside',subs:[
+                {code:'NATS',sup:198,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:100,phys:0},
+                {code:'NI6S',sup:100,inv:0,phys:0},
+                {code:'NI87',sup:80,inv:0,phys:80}
+            ]},
+            {prod:'P10300PCE',sup:95,inv:30,rem:65,phys:0,status:'Stop Sell',subs:[
+                {code:'N701',sup:0,inv:30,phys:0},
+                {code:'N70S',sup:30,inv:0,phys:0},
+                {code:'NATS',sup:15,inv:0,phys:0},
+                {code:'NI6S',sup:50,inv:0,phys:0}
+            ]},
+            {prod:'P10705V',sup:20,inv:0,rem:20,phys:0,status:'Limited',subs:[
+                {code:'NATS',sup:20,inv:0,phys:0}
+            ]},
+            {prod:'P1122AML',sup:1700,inv:1734,rem:-34,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:26,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:200,phys:0},
+                {code:'NI04',sup:34,inv:94,phys:0},
+                {code:'NI0S',sup:50,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:1200,phys:0},
+                {code:'NI6S',sup:1350,inv:0,phys:0},
+                {code:'NI84',sup:240,inv:240,phys:0}
+            ]},
+            {prod:'P11259PCE',sup:260,inv:275,rem:-15,phys:150,status:'Keep Sell',subs:[
+                {code:'N704',sup:0,inv:15,phys:0},
+                {code:'NATS',sup:10,inv:0,phys:0},
+                {code:'NI04',sup:0,inv:10,phys:0},
+                {code:'NI07',sup:150,inv:0,phys:150},
+                {code:'NI61',sup:0,inv:250,phys:0},
+                {code:'NI6S',sup:100,inv:0,phys:0}
+            ]},
+            {prod:'P1244AM',sup:360,inv:100,rem:260,phys:200,status:'Keep Sell',subs:[
+                {code:'NATS',sup:160,inv:0,phys:0},
+                {code:'NI61',sup:200,inv:100,phys:200}
+            ]},
+            {prod:'P12517PCUE',sup:0,inv:117,rem:-117,phys:0,status:'Keep Sell',subs:[
+                {code:'N701',sup:0,inv:37,phys:0},
+                {code:'N761',sup:0,inv:80,phys:0}
+            ]},
+            {prod:'P12517V',sup:530,inv:410,rem:120,phys:150,status:'Supply Under Review',subs:[
+                {code:'N762',sup:150,inv:100,phys:150},
+                {code:'N767',sup:0,inv:50,phys:0},
+                {code:'NATS',sup:119,inv:0,phys:0},
+                {code:'NI01',sup:0,inv:30,phys:0},
+                {code:'NI04',sup:0,inv:30,phys:0},
+                {code:'NI0S',sup:61,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:200,phys:0},
+                {code:'NI6S',sup:200,inv:0,phys:0}
+            ]},
+            {prod:'P12904AML',sup:51,inv:0,rem:51,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:51,inv:0,phys:0}
+            ]},
+            {prod:'P12904V',sup:50,inv:50,rem:0,phys:0,status:'Keep Sell',subs:[
+                {code:'NI61',sup:0,inv:50,phys:0},
+                {code:'NI6S',sup:50,inv:0,phys:0}
+            ]},
+            {prod:'P13777PCUE',sup:50,inv:92,rem:-42,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:10,inv:0,phys:0},
+                {code:'NI04',sup:0,inv:12,phys:0},
+                {code:'NI84',sup:40,inv:80,phys:0}
+            ]},
+            {prod:'P13777V',sup:154,inv:78,rem:76,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:75,inv:0,phys:0},
+                {code:'NI04',sup:0,inv:28,phys:0},
+                {code:'NI0S',sup:29,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:50,phys:0},
+                {code:'NI6S',sup:50,inv:0,phys:0}
+            ]},
+            {prod:'P14364PCUE',sup:300,inv:0,rem:300,phys:100,status:'Keep Sell',subs:[
+                {code:'N762',sup:100,inv:0,phys:100},
+                {code:'NATS',sup:200,inv:0,phys:0}
+            ]},
+            {prod:'P14830AML',sup:4,inv:0,rem:4,phys:0,status:'Stop Sell',subs:[
+                {code:'NATS',sup:4,inv:0,phys:0}
+            ]},
+            {prod:'P1548AM',sup:128,inv:150,rem:-22,phys:0,status:'Keep Sell',comment:'Storm damage impact. Do not anticipate significant upside',subs:[
+                {code:'NATS',sup:28,inv:0,phys:0},
+                {code:'NI61',sup:0,inv:150,phys:0},
+                {code:'NI6S',sup:100,inv:0,phys:0}
+            ]},
+            {prod:'P9845PCE',sup:0,inv:50,rem:-50,phys:0,status:'Limited',subs:[
+                {code:'NI61',sup:0,inv:50,phys:0}
+            ]},
+            {prod:'P9845V',sup:0,inv:24,rem:-24,phys:0,status:'Limited',subs:[
+                {code:'N702',sup:0,inv:24,phys:0}
+            ]},
+            {prod:'P99491V',sup:73,inv:0,rem:73,phys:0,status:'Keep Sell',subs:[
+                {code:'NATS',sup:73,inv:0,phys:0}
+            ]},
+            {prod:'P22Z02E',sup:100,inv:40,rem:60,phys:0,status:'Keep Sell',line:'Soybeans',subs:[
+                {code:'NATS',sup:100,inv:0,phys:0},
+                {code:'SU26',sup:0,inv:40,phys:0}
+            ]},
+            {prod:'P24Z55PE',sup:87,inv:0,rem:87,phys:0,status:'Keep Sell',line:'Soybeans',subs:[
+                {code:'NATS',sup:87,inv:0,phys:0}
+            ]},
+            {prod:'P26Z24E',sup:200,inv:0,rem:200,phys:0,status:'Keep Sell',line:'Soybeans',subs:[
+                {code:'NATS',sup:200,inv:0,phys:0}
+            ]},
+            {prod:'86P20',sup:115,inv:115,rem:0,phys:0,status:'Keep Sell',line:'Sorghum',subs:[
+                {code:'NSI1',sup:115,inv:115,phys:0}
+            ]},
+            {prod:'877F',sup:15,inv:15,rem:0,phys:0,status:'Keep Sell',line:'Sorghum Sudan',subs:[
+                {code:'N271',sup:15,inv:15,phys:0}
+            ]},
+            {prod:'10323',sup:0,inv:0,rem:0,phys:20,status:'N/A',line:'Misc',subs:[
+                {code:'N900',sup:0,inv:0,phys:20}
+            ]},
+            {prod:'11417',sup:0,inv:0,rem:0,phys:35,status:'N/A',line:'Misc',subs:[
+                {code:'N900',sup:0,inv:0,phys:35}
+            ]}
         ];
 
         // Per-product packaging breakdown (Agency Units Report 12/3/2026)
@@ -855,6 +1053,20 @@
             return null;
         }
 
+        function decodeSubproduct(code) {
+            if (code === 'NATS' || code === 'NATB') return 'Not assigned';
+            var c3 = code.charAt(2);
+            var c4 = code.charAt(3);
+            var pkg = c3 === '0' ? 'Bag' : c3 === '6' ? '50-Box' : c3 === '8' ? '40-Box' : c3 === '9' ? 'Special' : c3 === '7' ? 'Lumivia-Bag' : c3 === '2' ? 'Bag' : c3 === 'I' ? 'IST' : '?';
+            if (code.charAt(0) === 'S') return 'Soybean unit';
+            if (code.charAt(0) === 'N' && code.charAt(1) === 'S') return 'Sorghum unit';
+            if (code.charAt(0) === 'N' && code.charAt(1) === '2') return 'Sorghum Sudan';
+            var treat = code.charAt(1);
+            var treatName = treat === 'I' ? 'IST' : treat === '8' ? 'Lumivia' : treat === '7' ? 'Lumivia' : treat === 'A' ? '' : '';
+            var size = c4 === '1' ? 'Sz1' : c4 === '2' ? 'Sz2' : c4 === '4' ? 'Sz4' : c4 === '7' ? 'LgFlat' : c4 === 'S' ? 'Unsized' : c4 === 'B' ? '' : c4;
+            return (treatName ? treatName + ' ' : '') + pkg + (size ? ' ' + size : '');
+        }
+
         function updateInvTable(filter) {
             var tbody = document.getElementById('inv-body');
             tbody.innerHTML = '';
@@ -869,37 +1081,60 @@
                 count++;
                 var crm = getCRM(item.prod);
                 var slot = getSlotForProduct(item.prod);
-                var pkg = PKG_BREAKDOWN[item.prod] || {bag:0,box50:0,box40:0};
-                var tr = document.createElement('tr');
+                var prodId = 'prod-' + item.prod.replace(/[^a-zA-Z0-9]/g,'');
 
-                // Row status classification
                 var isOversold = (item.sup === 0 && item.inv > 0) || item.rem < 0;
                 var isExcess = item.rem > 0 && item.sup > 0;
                 var hasPhysical = item.phys > 0;
 
-                if (isOversold) tr.className = 'row-oversold';
-                else if (hasPhysical) tr.className = 'row-physical';
-                else if (isExcess) tr.className = 'row-excess';
-
-                // Status tag
                 var tag = '';
                 if (isOversold) tag = '<span class="row-tag tag-oversold">Over</span>';
                 else if (isExcess) tag = '<span class="row-tag tag-excess">' + item.rem + ' avail</span>';
                 if (hasPhysical) tag += '<span class="row-tag tag-onhand">' + item.phys + ' here</span>';
 
+                var statusClass = (item.status === 'Stop Sell' || item.status === 'Limited' || item.status === 'Supply Under Review') ? 'text-red' : '';
+                var commentHtml = item.comment ? '<span class="comment-text" title="' + item.comment + '">' + item.comment + '</span>' : '<span class="text-dim">—</span>';
+
+                var tr = document.createElement('tr');
+                tr.className = 'product-row' + (isOversold ? ' row-oversold' : hasPhysical ? ' row-physical' : isExcess ? ' row-excess' : '');
+                tr.setAttribute('data-target', prodId);
                 tr.innerHTML =
-                    '<td class="text-bright">' + item.prod + tag + '</td>' +
+                    '<td class="text-bright"><span class="expand-icon">&#9654;</span>' + item.prod + tag + '</td>' +
                     '<td class="num" style="color:' + crmColor(crm) + '">' + (crm || '?') + '</td>' +
-                    '<td class="num ' + (pkg.bag > 0 ? 'text-yellow' : 'text-dim') + '">' + (pkg.bag > 0 ? pkg.bag.toLocaleString() : '—') + '</td>' +
-                    '<td class="num ' + (pkg.box50 > 0 ? 'text-accent' : 'text-dim') + '">' + (pkg.box50 > 0 ? pkg.box50.toLocaleString() : '—') + '</td>' +
-                    '<td class="num ' + (pkg.box40 > 0 ? '' : 'text-dim') + '" style="' + (pkg.box40 > 0 ? 'color:var(--purple)' : '') + '">' + (pkg.box40 > 0 ? pkg.box40.toLocaleString() : '—') + '</td>' +
+                    '<td class="' + statusClass + '">' + item.status + '</td>' +
+                    '<td>' + commentHtml + '</td>' +
                     '<td class="num">' + item.sup.toLocaleString() + '</td>' +
                     '<td class="num">' + item.inv.toLocaleString() + '</td>' +
                     '<td class="num ' + (item.rem < 0 ? 'text-red' : 'text-green') + '">' + item.rem.toLocaleString() + '</td>' +
                     '<td class="num ' + (item.phys > 0 ? 'text-yellow' : 'text-dim') + '">' + (item.phys > 0 ? item.phys.toLocaleString() : '—') + '</td>' +
-                    '<td class="' + (item.status === 'Stop Sell' || item.status === 'Limited' ? 'text-red' : '') + '">' + item.status + '</td>' +
                     '<td>' + (slot ? '<span class="badge badge-green">' + slot + '</span>' : '<span class="text-dim">—</span>') + '</td>';
+
+                tr.addEventListener('click', function() {
+                    var expanded = this.classList.toggle('expanded');
+                    var subs = document.querySelectorAll('.sub-' + this.getAttribute('data-target'));
+                    subs.forEach(function(s) { s.classList.toggle('visible', expanded); });
+                });
                 tbody.appendChild(tr);
+
+                // Sub-rows
+                if (item.subs) {
+                    item.subs.forEach(function(sub) {
+                        var subRem = sub.sup - sub.inv;
+                        var sr = document.createElement('tr');
+                        sr.className = 'sub-row sub-' + prodId;
+                        sr.innerHTML =
+                            '<td>' + sub.code + '<span class="pkg-decode">' + decodeSubproduct(sub.code) + '</span></td>' +
+                            '<td></td>' +
+                            '<td></td>' +
+                            '<td></td>' +
+                            '<td class="num">' + sub.sup.toLocaleString() + '</td>' +
+                            '<td class="num">' + sub.inv.toLocaleString() + '</td>' +
+                            '<td class="num ' + (subRem < 0 ? 'text-red' : subRem > 0 ? 'text-green' : '') + '">' + subRem.toLocaleString() + '</td>' +
+                            '<td class="num ' + (sub.phys > 0 ? 'text-yellow' : 'text-dim') + '">' + (sub.phys > 0 ? sub.phys.toLocaleString() : '—') + '</td>' +
+                            '<td></td>';
+                        tbody.appendChild(sr);
+                    });
+                }
             });
             document.getElementById('inv-count').textContent = count + ' products';
         }
