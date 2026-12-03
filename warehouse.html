@@ -150,6 +150,7 @@
         .slot-treater { background: var(--treater); }
         .slot-waste { background: var(--waste); }
         .slot-milo { background: var(--milo); }
+        .slot-equip { background: #2a1f35; }
 
         /* Summary cards */
         .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
@@ -329,6 +330,11 @@
                 <label for="modal-product">Product</label>
                 <select id="modal-product"><option value="">-- Select product --</option></select>
                 <div class="product-crm-hint" id="modal-crm-hint"></div>
+                <label for="modal-pkg">Package Type</label>
+                <select id="modal-pkg">
+                    <option value="bag">Bag (IST/Raxil)</option>
+                    <option value="box">Box / ProBox (Lumivia)</option>
+                </select>
                 <label for="modal-qty">Quantity (units)</label>
                 <input type="number" id="modal-qty" min="0" placeholder="0">
                 <label for="modal-notes">Notes</label>
@@ -498,6 +504,7 @@
             if (special === 'treater') div.classList.add('slot-treater');
             if (special === 'waste') div.classList.add('slot-waste');
             if (special === 'milo') div.classList.add('slot-milo');
+            if (special === 'equip') div.classList.add('slot-equip');
             if (BRACE_SLOTS.indexOf(name) >= 0) div.classList.add('has-brace');
             div.dataset.slot = name;
 
@@ -510,7 +517,7 @@
                 var sp = document.createElement('div');
                 sp.className = 'slot-product';
                 sp.style.color = 'var(--fg-dim)';
-                sp.textContent = special === 'treater' ? 'Treater' : special === 'waste' ? 'Waste' : 'Milo/Misc';
+                sp.textContent = special === 'treater' ? 'Treater' : special === 'waste' ? 'Waste' : special === 'equip' ? 'Pallet Wrap / Tools' : 'Milo/Misc';
                 div.appendChild(sp);
                 div.style.cursor = 'default';
             }
@@ -534,12 +541,11 @@
                 pe.textContent = data.product;
                 el.appendChild(pe);
 
-                if (data.qty) {
-                    var qe = document.createElement('div');
-                    qe.className = 'slot-qty';
-                    qe.textContent = data.qty + ' u';
-                    el.appendChild(qe);
-                }
+                var pkgEl = document.createElement('div');
+                pkgEl.className = 'slot-crm mono';
+                pkgEl.style.color = data.pkg === 'box' ? 'var(--accent)' : 'var(--orange)';
+                pkgEl.textContent = (data.pkg === 'box' ? 'BOX' : 'BAG') + (data.qty ? ' ×' + data.qty : '');
+                el.appendChild(pkgEl);
 
                 var crm = getCRM(data.product);
                 if (crm !== null) {
@@ -568,6 +574,7 @@
         // ---- Modal ----
         var overlay = document.getElementById('modal-overlay');
         var modalProduct = document.getElementById('modal-product');
+        var modalPkg = document.getElementById('modal-pkg');
         var modalQty = document.getElementById('modal-qty');
         var modalNotes = document.getElementById('modal-notes');
         var modalTitle = document.getElementById('modal-title');
@@ -582,7 +589,8 @@
             var cols = name.startsWith('N') ? 4 : 5;
             var maxH = 3;
             if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace in Col 2)';
-            modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + '</p>' +
+            var sideNote = name.startsWith('N') ? 'Preferred for <strong>boxes/ProBox</strong>' : 'Preferred for <strong>bags</strong>';
+            modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + ' &mdash; ' + sideNote + '</p>' +
                 '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high</p>';
 
             // Populate product dropdown
@@ -601,6 +609,7 @@
 
             var data = slotData[name] || {};
             modalProduct.value = data.product || '';
+            modalPkg.value = data.pkg || (name.startsWith('N') ? 'box' : 'bag');
             modalQty.value = data.qty || '';
             modalNotes.value = data.notes || '';
             updateCrmHint();
@@ -634,7 +643,7 @@
             if (!currentSlot) return;
             var prod = modalProduct.value;
             if (!prod) { closeModal(); return; }
-            slotData[currentSlot] = { product: prod, qty: parseInt(modalQty.value) || 0, notes: modalNotes.value || '' };
+            slotData[currentSlot] = { product: prod, pkg: modalPkg.value, qty: parseInt(modalQty.value) || 0, notes: modalNotes.value || '' };
             saveSlots();
             updateSlotEl(currentSlot);
             updateSummary();
@@ -735,6 +744,7 @@
             var southRow = document.getElementById('south-row');
             for (var i = 1; i <= 23; i++) {
                 var special = null;
+                if (i >= 1 && i <= 4) special = 'equip';
                 if (i === 22) special = 'milo';
                 if (i === 23) special = 'treater';
                 southRow.appendChild(buildSlotEl('S' + i, special));
