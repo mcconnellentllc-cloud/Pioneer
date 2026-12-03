@@ -310,7 +310,7 @@
             <div class="table-wrap">
                 <table>
                     <thead>
-                        <tr><th>Product</th><th>CRM</th><th style="text-align:right">Supply</th><th style="text-align:right">Invoiced</th><th style="text-align:right">Remaining</th><th style="text-align:right">Physical</th><th>Status</th><th>Assigned To</th></tr>
+                        <tr><th>Product</th><th>CRM</th><th style="text-align:right">Bags</th><th style="text-align:right">50-Box</th><th style="text-align:right">40-Box</th><th style="text-align:right">Supply</th><th style="text-align:right">Invoiced</th><th style="text-align:right">Remaining</th><th style="text-align:right">Physical</th><th>Status</th><th>Assigned To</th></tr>
                     </thead>
                     <tbody id="inv-body"></tbody>
                 </table>
@@ -332,8 +332,9 @@
                 <div class="product-crm-hint" id="modal-crm-hint"></div>
                 <label for="modal-pkg">Package Type</label>
                 <select id="modal-pkg">
-                    <option value="bag">Bag (IST/Raxil)</option>
-                    <option value="box">Box / ProBox (Lumivia)</option>
+                    <option value="bag">Bag (80K kernel)</option>
+                    <option value="50-box">50-Unit Box (ProBox)</option>
+                    <option value="40-box">40-Unit Box</option>
                 </select>
                 <label for="modal-qty">Quantity (units)</label>
                 <input type="number" id="modal-qty" min="0" placeholder="0">
@@ -461,6 +462,39 @@
             {prod:'877F',sup:15,inv:15,rem:0,phys:0,status:'Keep Sell',line:'Sorghum Sudan'}
         ];
 
+        // Per-product packaging breakdown (from 2027 CSV subproduct decode)
+        var PKG_BREAKDOWN = {
+            'P0075AM':{bag:467,box50:300,box40:80},
+            'P0075Q':{bag:12,box50:400,box40:0},
+            'P0157AMXT':{bag:87,box50:400,box40:0},
+            'P03115V':{bag:91,box50:150,box40:0},
+            'P03357PCUE':{bag:10,box50:250,box40:0},
+            'P0339Q':{bag:0,box50:0,box40:80},
+            'P04651V':{bag:60,box50:150,box40:0},
+            'P05081AML':{bag:160,box50:800,box40:0},
+            'P05081PCUE':{bag:178,box50:250,box40:80},
+            'P05466V':{bag:349,box50:1200,box40:120},
+            'P0622Q':{bag:1,box50:0,box40:0},
+            'P08215PCUE':{bag:0,box50:50,box40:0},
+            'P08527V':{bag:137,box50:1950,box40:200},
+            'P0859AM':{bag:44,box50:350,box40:0},
+            'P09076PCE':{bag:20,box50:600,box40:0},
+            'P0995AM':{bag:0,box50:200,box40:80},
+            'P10300PCE':{bag:60,box50:50,box40:0},
+            'P1122AML':{bag:344,box50:2550,box40:240},
+            'P11259PCE':{bag:175,box50:350,box40:0},
+            'P1244AM':{bag:0,box50:100,box40:0},
+            'P12517PCUE':{bag:37,box50:80,box40:0},
+            'P12517V':{bag:121,box50:550,box40:0},
+            'P12904V':{bag:0,box50:100,box40:0},
+            'P13777PCUE':{bag:12,box50:0,box40:80},
+            'P13777V':{bag:57,box50:100,box40:0},
+            'P14364PCUE':{bag:0,box50:100,box40:0},
+            'P1548AM':{bag:0,box50:250,box40:0},
+            'P9845PCE':{bag:0,box50:50,box40:0},
+            'P9845V':{bag:24,box50:0,box40:0}
+        };
+
         var BRACE_SLOTS = ['N2','N4','N7','N9','N11'];
 
         function getCRM(prod) {
@@ -543,8 +577,10 @@
 
                 var pkgEl = document.createElement('div');
                 pkgEl.className = 'slot-crm mono';
-                pkgEl.style.color = data.pkg === 'box' ? 'var(--accent)' : 'var(--orange)';
-                pkgEl.textContent = (data.pkg === 'box' ? 'BOX' : 'BAG') + (data.qty ? ' ×' + data.qty : '');
+                var pkgLabels = {'bag':'BAG','50-box':'50B','40-box':'40B','box':'BOX'};
+                var pkgColors = {'bag':'var(--orange)','50-box':'var(--accent)','40-box':'var(--purple)','box':'var(--accent)'};
+                pkgEl.style.color = pkgColors[data.pkg] || 'var(--fg-dim)';
+                pkgEl.textContent = (pkgLabels[data.pkg] || data.pkg) + (data.qty ? ' ×' + data.qty : '');
                 el.appendChild(pkgEl);
 
                 var crm = getCRM(data.product);
@@ -589,7 +625,7 @@
             var cols = name.startsWith('N') ? 4 : 5;
             var maxH = 3;
             if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace in Col 2)';
-            var sideNote = name.startsWith('N') ? 'Preferred for <strong>boxes/ProBox</strong>' : 'Preferred for <strong>bags</strong>';
+            var sideNote = name.startsWith('N') ? 'Preferred for <strong>50-unit &amp; 40-unit boxes</strong>' : 'Preferred for <strong>bags (80K)</strong>';
             modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + ' &mdash; ' + sideNote + '</p>' +
                 '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high</p>';
 
@@ -609,7 +645,7 @@
 
             var data = slotData[name] || {};
             modalProduct.value = data.product || '';
-            modalPkg.value = data.pkg || (name.startsWith('N') ? 'box' : 'bag');
+            modalPkg.value = data.pkg || (name.startsWith('N') ? '50-box' : 'bag');
             modalQty.value = data.qty || '';
             modalNotes.value = data.notes || '';
             updateCrmHint();
@@ -624,9 +660,10 @@
 
         function updateCrmHint() {
             var prod = modalProduct.value;
-            if (!prod) { modalCrmHint.textContent = ''; return; }
+            if (!prod) { modalCrmHint.innerHTML = ''; return; }
             var crm = getCRM(prod);
             var item = INVENTORY.find(function(i) { return i.prod === prod; });
+            var pkg = PKG_BREAKDOWN[prod];
             var parts = [];
             if (crm) parts.push('CRM ' + crm);
             if (item) {
@@ -634,7 +671,15 @@
                 parts.push('Invoiced: ' + item.inv);
                 if (item.phys > 0) parts.push('Physical: ' + item.phys);
             }
-            modalCrmHint.textContent = parts.join(' | ');
+            var html = parts.join(' | ');
+            if (pkg) {
+                var pkgParts = [];
+                if (pkg.bag > 0) pkgParts.push(pkg.bag + ' bags');
+                if (pkg.box50 > 0) pkgParts.push(pkg.box50 + ' ×50-box');
+                if (pkg.box40 > 0) pkgParts.push(pkg.box40 + ' ×40-box');
+                if (pkgParts.length) html += '<br>Pkg: ' + pkgParts.join(', ');
+            }
+            modalCrmHint.innerHTML = html;
         }
 
         modalProduct.addEventListener('change', updateCrmHint);
@@ -713,10 +758,14 @@
                 count++;
                 var crm = getCRM(item.prod);
                 var slot = getSlotForProduct(item.prod);
+                var pkg = PKG_BREAKDOWN[item.prod] || {bag:0,box50:0,box40:0};
                 var tr = document.createElement('tr');
                 tr.innerHTML =
                     '<td class="text-bright">' + item.prod + '</td>' +
                     '<td class="num" style="color:' + crmColor(crm) + '">' + (crm || '?') + '</td>' +
+                    '<td class="num ' + (pkg.bag > 0 ? 'text-yellow' : 'text-dim') + '">' + (pkg.bag > 0 ? pkg.bag.toLocaleString() : '—') + '</td>' +
+                    '<td class="num ' + (pkg.box50 > 0 ? 'text-accent' : 'text-dim') + '">' + (pkg.box50 > 0 ? pkg.box50.toLocaleString() : '—') + '</td>' +
+                    '<td class="num ' + (pkg.box40 > 0 ? '' : 'text-dim') + '" style="' + (pkg.box40 > 0 ? 'color:var(--purple)' : '') + '">' + (pkg.box40 > 0 ? pkg.box40.toLocaleString() : '—') + '</td>' +
                     '<td class="num">' + item.sup.toLocaleString() + '</td>' +
                     '<td class="num">' + item.inv.toLocaleString() + '</td>' +
                     '<td class="num ' + (item.rem < 0 ? 'text-red' : 'text-green') + '">' + item.rem.toLocaleString() + '</td>' +
