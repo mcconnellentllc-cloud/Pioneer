@@ -278,7 +278,7 @@
             <!-- Warehouse Map -->
             <div class="warehouse-wrap">
                 <div class="warehouse">
-                    <div class="wall-label wall-north">North Wall &mdash; Boxes (4 cols &times; 3 high per slot)</div>
+                    <div class="wall-label wall-north">North Wall &mdash; Boxes (5 cols &times; 3 high per row)</div>
                     <div class="row-flex" id="north-row">
                         <div class="office-area">Office</div>
                     </div>
@@ -287,7 +287,7 @@
                         Middle Lane
                     </div>
                     <div class="row-flex" id="south-row"></div>
-                    <div class="wall-label wall-south">South Wall &mdash; Bags (5 cols &times; 3 high per slot)</div>
+                    <div class="wall-label wall-south">South Wall &mdash; Bags (4 cols &times; 3 high per row)</div>
                 </div>
             </div>
 
@@ -602,7 +602,7 @@
                 el.appendChild(empty);
                 var cols = document.createElement('div');
                 cols.className = 'slot-empty';
-                cols.textContent = name.startsWith('N') ? '4c×3' : '5c×3';
+                cols.textContent = name.startsWith('N') ? '5c×3' : '4c×3';
                 el.appendChild(cols);
             }
         }
@@ -622,9 +622,9 @@
             modalTitle.textContent = 'Slot ' + name;
 
             var side = name.startsWith('N') ? 'North (Boxes)' : 'South (Bags)';
-            var cols = name.startsWith('N') ? 4 : 5;
+            var cols = name.startsWith('N') ? 5 : 4;
             var maxH = 3;
-            if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace in Col 2)';
+            if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace limits one column to 2 high)';
             var sideNote = name.startsWith('N') ? 'Preferred for <strong>50-unit &amp; 40-unit boxes</strong>' : 'Preferred for <strong>bags (80K)</strong>';
             modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + ' &mdash; ' + sideNote + '</p>' +
                 '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high</p>';
