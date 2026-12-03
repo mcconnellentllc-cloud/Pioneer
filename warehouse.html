@@ -301,7 +301,7 @@
                         Middle Lane
                     </div>
                     <div class="row-flex" id="south-row"></div>
-                    <div class="wall-label wall-south">South Wall &mdash; Bags (4 cols &times; 3 high per row)</div>
+                    <div class="wall-label wall-south">South Wall &mdash; Bags (4 cols &times; 5 high &mdash; 30 bags/pallet)</div>
                 </div>
             </div>
 
@@ -703,7 +703,7 @@
                 el.appendChild(empty);
                 var cols = document.createElement('div');
                 cols.className = 'slot-empty';
-                cols.textContent = name.startsWith('N') ? '5c×3' : '4c×3';
+                cols.textContent = name.startsWith('N') ? '5c×3h' : '4c×5h';
                 el.appendChild(cols);
             }
         }
@@ -724,11 +724,12 @@
 
             var side = name.startsWith('N') ? 'North (Boxes)' : 'South (Bags)';
             var cols = name.startsWith('N') ? 5 : 4;
-            var maxH = 3;
-            if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace limits one column to 2 high)';
-            var sideNote = name.startsWith('N') ? 'Preferred for <strong>50-unit &amp; 40-unit boxes</strong>' : 'Preferred for <strong>bags (80K)</strong>';
+            var maxH = name.startsWith('N') ? 3 : 5;
+            var braceNote = '';
+            if (BRACE_SLOTS.indexOf(name) >= 0) braceNote = ' (ceiling brace limits one column to 2 high)';
+            var sideNote = name.startsWith('N') ? 'Preferred for <strong>50-unit &amp; 40-unit boxes</strong>' : 'Preferred for <strong>bags (80K) &mdash; 30 bags/pallet</strong>';
             modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + ' &mdash; ' + sideNote + '</p>' +
-                '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high</p>';
+                '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high' + braceNote + '</p>';
 
             // Populate product dropdown
             modalProduct.innerHTML = '<option value="">-- Select product --</option>';
