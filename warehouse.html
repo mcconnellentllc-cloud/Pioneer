@@ -173,6 +173,21 @@
         .text-dim { color: var(--fg-dim); }
         .text-bright { color: var(--fg-bright); font-weight: 600; }
 
+        /* Row status indicators */
+        tr.row-oversold td { background: rgba(248,81,73,0.07); }
+        tr.row-oversold td:first-child { box-shadow: inset 3px 0 0 var(--red); }
+        tr.row-oversold:hover td { background: rgba(248,81,73,0.13); }
+        tr.row-excess td { background: rgba(210,153,34,0.07); }
+        tr.row-excess td:first-child { box-shadow: inset 3px 0 0 var(--yellow); }
+        tr.row-excess:hover td { background: rgba(210,153,34,0.13); }
+        tr.row-physical td { background: rgba(63,185,80,0.05); }
+        tr.row-physical td:first-child { box-shadow: inset 3px 0 0 var(--green); }
+        tr.row-physical:hover td { background: rgba(63,185,80,0.1); }
+        .row-tag { display: inline-block; font-size: 0.55rem; font-weight: 700; padding: 1px 5px; border-radius: 3px; text-transform: uppercase; letter-spacing: 0.04em; margin-left: 4px; vertical-align: middle; }
+        .tag-oversold { background: rgba(248,81,73,0.2); color: var(--red); }
+        .tag-excess { background: rgba(210,153,34,0.2); color: var(--yellow); }
+        .tag-onhand { background: rgba(63,185,80,0.2); color: var(--green); }
+
         /* Modal */
         .modal-overlay {
             display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
@@ -306,6 +321,11 @@
             <!-- Inventory Table -->
             <div class="section-header">2027 Active Inventory <span class="badge badge-blue" id="inv-count">0 products</span></div>
             <p class="subtitle">Products with supply allocation or invoiced units &mdash; sorted by CRM</p>
+            <div class="info-bar" style="margin-bottom:0.75rem; gap:1.25rem;">
+                <div class="legend-item"><div class="legend-swatch" style="background:var(--red);opacity:0.5"></div> Over-committed (0 supply + invoiced, or negative remaining)</div>
+                <div class="legend-item"><div class="legend-swatch" style="background:var(--yellow);opacity:0.5"></div> Unsold / available supply remaining</div>
+                <div class="legend-item"><div class="legend-swatch" style="background:var(--green);opacity:0.5"></div> Physical on-hand in warehouse</div>
+            </div>
             <div style="margin-bottom:0.5rem"><input type="text" class="search-input" id="inv-search" placeholder="Search products..."></div>
             <div class="table-wrap">
                 <table>
@@ -462,13 +482,16 @@
             {prod:'877F',sup:15,inv:15,rem:0,phys:0,status:'Keep Sell',line:'Sorghum Sudan'}
         ];
 
-        // Per-product packaging breakdown (supply allocation from 2027 CSV subproduct decode)
-        // Subproduct 3rd digit: 0=bag, 6=50-unit box, 8=40-unit box
+        // Per-product packaging breakdown (from 2027 CSV subproduct decode)
+        // Uses supply allocation; falls back to invoiced for zero-supply products
+        // Subproduct 3rd digit: 0=bag, 6=50-unit box, 8=40-unit box, 4th: S=unsized
         var PKG_BREAKDOWN = {
             'P0075AM':{bag:250,box50:150,box40:80},
             'P0075Q':{bag:6,box50:200,box40:0},
+            'P0157AMXT':{bag:87,box50:400,box40:0},
             'P03115V':{bag:46,box50:50,box40:0},
             'P03357PCUE':{bag:10,box50:150,box40:0},
+            'P0339Q':{bag:0,box50:0,box40:80},
             'P04651V':{bag:60,box50:150,box40:0},
             'P05081AML':{bag:38,box50:0,box40:0},
             'P05081PCUE':{bag:78,box50:200,box40:80},
@@ -483,6 +506,7 @@
             'P1122AML':{bag:84,box50:1350,box40:240},
             'P11259PCE':{bag:150,box50:100,box40:0},
             'P1244AM':{bag:0,box50:200,box40:0},
+            'P12517PCUE':{bag:37,box50:80,box40:0},
             'P12517V':{bag:61,box50:350,box40:0},
             'P12904V':{bag:0,box50:50,box40:0},
             'P13777PCUE':{bag:0,box50:0,box40:40},
@@ -758,8 +782,24 @@
                 var slot = getSlotForProduct(item.prod);
                 var pkg = PKG_BREAKDOWN[item.prod] || {bag:0,box50:0,box40:0};
                 var tr = document.createElement('tr');
+
+                // Row status classification
+                var isOversold = (item.sup === 0 && item.inv > 0) || item.rem < 0;
+                var isExcess = item.rem > 0 && item.sup > 0;
+                var hasPhysical = item.phys > 0;
+
+                if (isOversold) tr.className = 'row-oversold';
+                else if (hasPhysical) tr.className = 'row-physical';
+                else if (isExcess) tr.className = 'row-excess';
+
+                // Status tag
+                var tag = '';
+                if (isOversold) tag = '<span class="row-tag tag-oversold">Over</span>';
+                else if (isExcess) tag = '<span class="row-tag tag-excess">' + item.rem + ' avail</span>';
+                if (hasPhysical) tag += '<span class="row-tag tag-onhand">' + item.phys + ' here</span>';
+
                 tr.innerHTML =
-                    '<td class="text-bright">' + item.prod + '</td>' +
+                    '<td class="text-bright">' + item.prod + tag + '</td>' +
                     '<td class="num" style="color:' + crmColor(crm) + '">' + (crm || '?') + '</td>' +
                     '<td class="num ' + (pkg.bag > 0 ? 'text-yellow' : 'text-dim') + '">' + (pkg.bag > 0 ? pkg.bag.toLocaleString() : '—') + '</td>' +
                     '<td class="num ' + (pkg.box50 > 0 ? 'text-accent' : 'text-dim') + '">' + (pkg.box50 > 0 ? pkg.box50.toLocaleString() : '—') + '</td>' +
