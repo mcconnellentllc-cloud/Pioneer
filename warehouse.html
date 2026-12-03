@@ -109,7 +109,7 @@
         }
         .wall-north { color: var(--accent); }
         .wall-south { color: var(--orange); }
-        .row-flex { display: flex; }
+        .row-flex { display: flex; flex-direction: row-reverse; }
         .lane-row {
             display: flex; align-items: center; justify-content: center; position: relative;
             background: var(--lane); height: 24px;
@@ -117,7 +117,7 @@
             text-transform: uppercase; color: var(--fg-dim);
         }
         .door-tag {
-            position: absolute; left: 0; top: 0; bottom: 0;
+            position: absolute; right: 0; top: 0; bottom: 0;
             background: var(--green); color: #000; font-size: 0.55rem; font-weight: 700;
             padding: 0 8px; display: flex; align-items: center; letter-spacing: 0.05em;
         }
@@ -263,7 +263,8 @@
             <div class="nav-brand"><a href="members.html">&larr; Member Dashboard</a></div>
             <span class="nav-title">Warehouse Layout</span>
             <div class="nav-right">
-                <button class="btn-sm" id="btn-clear-all" title="Clear all slot assignments">Reset Slots</button>
+                <button class="btn-sm" id="btn-suggested" title="Reset to suggested CRM layout">Suggested Layout</button>
+                <button class="btn-sm" id="btn-clear-all" title="Clear all slot assignments">Clear All</button>
                 <button class="btn-sm" id="btn-logout" title="Lock admin access">Lock</button>
             </div>
         </nav>
@@ -298,7 +299,7 @@
                         <div class="office-area">Office</div>
                     </div>
                     <div class="lane-row">
-                        <div class="door-tag">DOOR &rarr;</div>
+                        <div class="door-tag">&larr; DOOR</div>
                         Middle Lane
                     </div>
                     <div class="row-flex" id="south-row"></div>
@@ -315,7 +316,7 @@
             </div>
 
             <div class="note-box">
-                <strong>Placement Logic:</strong> Longer daylength (higher CRM) corn goes toward the east (door). Short season goes toward the west (back). Boxes on North, Bags on South. Click any slot to assign a product.
+                <strong>Placement Logic:</strong> Product packed west (back). Higher CRM closer to east (door). Boxes on North side, Bags on South side. Empty rows kept near door for floor space. Click any slot to reassign.
             </div>
 
             <!-- Inventory Table -->
@@ -538,13 +539,50 @@
             return 'rgb(' + Math.round(168+t2*77) + ',' + Math.round(85+t2*73) + ',' + Math.round(247-t2*236) + ')';
         }
 
+        // ---- Suggested layout (CRM-sorted, packed west, boxes N, bags S) ----
+        var DEFAULT_LAYOUT = {
+            // NORTH (Boxes) — lowest CRM at N12 (west), highest at N1 (east/door)
+            'N12':{product:'P0075AM',pkg:'50-box',qty:150,notes:'+P0075Q (200×50), P9845PCE (50×50) boxes'},
+            'N11':{product:'P0339Q',pkg:'40-box',qty:80,notes:'+P03115V (50×50), P03357PCUE (150×50) boxes'},
+            'N10':{product:'P04651V',pkg:'50-box',qty:150,notes:'+P0157AMXT (400×50) Stop Sell'},
+            'N9':{product:'P05466V',pkg:'50-box',qty:650,notes:'+200×40-box'},
+            'N8':{product:'P05081PCUE',pkg:'50-box',qty:200,notes:'+80×40, P0859AM (50×50), P08215PCUE (50×50)'},
+            'N7':{product:'P08527V',pkg:'50-box',qty:1300,notes:'+120×40-box'},
+            'N6':{product:'P09076PCE',pkg:'50-box',qty:350,notes:'+P0995AM (100×50, 80×40)'},
+            'N5':{product:'P1122AML',pkg:'50-box',qty:1350,notes:'+240×40-box'},
+            'N4':{product:'P11259PCE',pkg:'50-box',qty:100,notes:'+P10300PCE (50×50)'},
+            'N3':{product:'P12517V',pkg:'50-box',qty:350,notes:'+P1244AM (200×50), P12517PCUE (80×50)'},
+            'N2':{product:'P13777V',pkg:'50-box',qty:50,notes:'+P12904V (50×50), P13777PCUE (40×40)'},
+            'N1':{product:'P1548AM',pkg:'50-box',qty:100,notes:'+P14364PCUE (100×50)'},
+            // SOUTH (Bags) — lowest CRM at S21 (west), highest near door
+            // S1-S4 = equipment, S22 = milo, S23 = treater
+            'S21':{product:'P9845V',pkg:'bag',qty:24,notes:'+P0075Q (6 bags)'},
+            'S20':{product:'P0075AM',pkg:'bag',qty:250,notes:''},
+            'S19':{product:'P0157AMXT',pkg:'bag',qty:87,notes:'Stop Sell'},
+            'S18':{product:'P03115V',pkg:'bag',qty:46,notes:'+P03357PCUE (10 bags)'},
+            'S17':{product:'P04651V',pkg:'bag',qty:60,notes:''},
+            'S16':{product:'P05466V',pkg:'bag',qty:210,notes:''},
+            'S15':{product:'P05081PCUE',pkg:'bag',qty:78,notes:'+P05081AML (38 bags) Stop Sell'},
+            'S14':{product:'P08527V',pkg:'bag',qty:53,notes:'+P0859AM (22 bags)'},
+            'S13':{product:'P09076PCE',pkg:'bag',qty:20,notes:'+P10300PCE (30 bags)'},
+            'S12':{product:'P1122AML',pkg:'bag',qty:84,notes:''},
+            'S11':{product:'P11259PCE',pkg:'bag',qty:150,notes:''},
+            'S10':{product:'P12517V',pkg:'bag',qty:61,notes:'+P12517PCUE (37 bags)'},
+            'S9':{product:'P13777V',pkg:'bag',qty:29,notes:''}
+        };
+
         // ---- Slot assignments (localStorage) ----
         var STORAGE_KEY = 'warehouseSlots_2027';
         var slotData = {};
         function loadSlots() {
             try {
                 var d = localStorage.getItem(STORAGE_KEY);
-                if (d) slotData = JSON.parse(d);
+                if (d) {
+                    slotData = JSON.parse(d);
+                } else {
+                    slotData = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+                    saveSlots();
+                }
             } catch(e) { slotData = {}; }
         }
         function saveSlots() {
@@ -732,15 +770,24 @@
         document.getElementById('modal-close').addEventListener('click', closeModal);
         overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
 
-        // ---- Clear all ----
-        document.getElementById('btn-clear-all').addEventListener('click', function() {
-            if (!confirm('Clear all slot assignments? This cannot be undone.')) return;
-            slotData = {};
-            saveSlots();
+        // ---- Clear / Reset ----
+        function refreshAllSlots() {
             var allSlots = document.querySelectorAll('.slot[data-slot]');
             allSlots.forEach(function(el) { updateSlotEl(el.dataset.slot); });
             updateSummary();
             updateInvTable();
+        }
+        document.getElementById('btn-clear-all').addEventListener('click', function() {
+            if (!confirm('Clear all slot assignments? This cannot be undone.')) return;
+            slotData = {};
+            saveSlots();
+            refreshAllSlots();
+        });
+        document.getElementById('btn-suggested').addEventListener('click', function() {
+            if (!confirm('Reset to suggested CRM layout? Your current assignments will be replaced.')) return;
+            slotData = JSON.parse(JSON.stringify(DEFAULT_LAYOUT));
+            saveSlots();
+            refreshAllSlots();
         });
 
         // ---- Summary stats ----
