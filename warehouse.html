@@ -140,7 +140,7 @@
         .crm-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; }
         .has-brace::after {
             content: ''; position: absolute; top: 2px; right: 2px;
-            width: 7px; height: 7px; border-radius: 50%; background: var(--red); opacity: 0.6;
+            width: 7px; height: 7px; border-radius: 50%; background: #000; opacity: 0.7;
         }
         .office-area {
             flex: 0 0 calc(42px * 11); height: 68px; background: var(--office);
@@ -285,7 +285,7 @@
                 <div class="legend">
                     <div class="legend-item"><div class="legend-swatch" style="background:var(--office)"></div> Office</div>
                     <div class="legend-item"><div class="legend-swatch" style="background:var(--green)"></div> Door</div>
-                    <div class="legend-item"><div class="legend-swatch" style="background:var(--red);opacity:0.6;border-radius:50%;width:8px;height:8px"></div> Brace</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:#000;opacity:0.7;border-radius:50%;width:8px;height:8px"></div> Brace</div>
                 </div>
             </div>
 
@@ -529,8 +529,7 @@
         };
 
         var BRACE_SLOTS = ['N2','N4','N5','N7','N9','N11',
-            'S1','S2','S3','S4','S5','S6','S7','S8','S9','S10','S11','S12',
-            'S13','S14','S15','S16','S17','S18','S19','S20','S21','S22','S23'];
+            'S13','S15','S16','S18','S20','S22'];
 
         function getCRM(prod) {
             if (CRM_MAP[prod] !== undefined) return CRM_MAP[prod];
