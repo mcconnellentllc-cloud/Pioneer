@@ -1,0 +1,757 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Warehouse Layout | YourAgInfo</title>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --bg-card: #161b22;
+            --bg-slot: #1c2128;
+            --bg-hover: #272d36;
+            --border: #30363d;
+            --fg: #c9d1d9;
+            --fg-dim: #8b949e;
+            --fg-bright: #f0f6fc;
+            --accent: #58a6ff;
+            --accent-dim: #1f6feb;
+            --green: #3fb950;
+            --red: #f85149;
+            --yellow: #d29922;
+            --orange: #db6d28;
+            --purple: #bc8cff;
+            --lane: #21262d;
+            --office: #0d2818;
+            --treater: #2d1013;
+            --waste: #2d2500;
+            --milo: #0d1b2d;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--fg); font-family: 'IBM Plex Sans', sans-serif; min-height: 100vh; }
+        .mono { font-family: 'IBM Plex Mono', monospace; }
+
+        /* Admin gate */
+        .admin-gate {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; padding: 2rem;
+        }
+        .admin-gate-box {
+            background: var(--bg-card); border: 1px solid var(--border);
+            border-radius: 8px; padding: 2rem; max-width: 360px; width: 100%; text-align: center;
+        }
+        .admin-gate-box h2 { color: var(--fg-bright); font-size: 1.1rem; margin-bottom: 0.5rem; }
+        .admin-gate-box p { color: var(--fg-dim); font-size: 0.85rem; margin-bottom: 1.25rem; }
+        .admin-gate-box input {
+            width: 100%; padding: 0.6rem 0.75rem; background: var(--bg);
+            border: 1px solid var(--border); border-radius: 6px; color: var(--fg-bright);
+            font-family: 'IBM Plex Mono', monospace; font-size: 0.9rem; margin-bottom: 0.75rem;
+        }
+        .admin-gate-box input:focus { outline: none; border-color: var(--accent); }
+        .admin-gate-box .btn-primary {
+            width: 100%; padding: 0.6rem; background: var(--accent-dim); color: var(--fg-bright);
+            border: none; border-radius: 6px; font-weight: 600; cursor: pointer; font-size: 0.9rem;
+        }
+        .admin-gate-box .btn-primary:hover { background: var(--accent); color: #000; }
+        .admin-gate-box .error { color: var(--red); font-size: 0.8rem; margin-top: 0.5rem; display: none; }
+
+        /* Nav */
+        .nav {
+            background: var(--bg-card); border-bottom: 1px solid var(--border);
+            padding: 0.75rem 1.25rem; display: flex; align-items: center; gap: 1rem; flex-wrap: wrap;
+        }
+        .nav-brand a { color: var(--fg-dim); text-decoration: none; font-size: 0.85rem; }
+        .nav-brand a:hover { color: var(--accent); }
+        .nav-title { color: var(--fg-bright); font-weight: 700; font-size: 1rem; }
+        .nav-right { margin-left: auto; display: flex; gap: 0.75rem; align-items: center; }
+        .nav-right .btn-sm {
+            padding: 0.35rem 0.75rem; font-size: 0.75rem; border-radius: 4px;
+            border: 1px solid var(--border); background: var(--bg); color: var(--fg);
+            cursor: pointer; font-weight: 500;
+        }
+        .nav-right .btn-sm:hover { border-color: var(--accent); color: var(--accent); }
+
+        /* Main content */
+        .container { max-width: 1400px; margin: 0 auto; padding: 1.25rem; }
+        .section-header { color: var(--fg-bright); font-size: 1rem; font-weight: 700; margin: 1.5rem 0 0.75rem; display: flex; align-items: center; gap: 0.5rem; }
+        .subtitle { color: var(--fg-dim); font-size: 0.8rem; margin-bottom: 1rem; }
+        .badge { font-size: 0.65rem; font-weight: 600; padding: 2px 8px; border-radius: 10px; text-transform: uppercase; letter-spacing: 0.04em; }
+        .badge-blue { background: rgba(88,166,255,0.15); color: var(--accent); }
+        .badge-green { background: rgba(63,185,80,0.15); color: var(--green); }
+        .badge-red { background: rgba(248,81,73,0.15); color: var(--red); }
+
+        /* Info bar */
+        .info-bar {
+            display: flex; flex-wrap: wrap; gap: 1rem; margin-bottom: 1rem;
+            align-items: center; font-size: 0.75rem; color: var(--fg-dim);
+        }
+        .compass { display: flex; align-items: center; gap: 0.4rem; }
+        .crm-gradient {
+            height: 8px; width: 140px; border-radius: 3px;
+            background: linear-gradient(to left, #3b82f6, #a855f7, #f59e0b);
+        }
+        .crm-labels { display: flex; justify-content: space-between; width: 140px; font-size: 0.6rem; }
+        .legend { display: flex; flex-wrap: wrap; gap: 0.6rem; align-items: center; }
+        .legend-item { display: flex; align-items: center; gap: 3px; }
+        .legend-swatch { width: 12px; height: 12px; border-radius: 2px; flex-shrink: 0; }
+
+        /* Warehouse map */
+        .warehouse-wrap { overflow-x: auto; margin-bottom: 1.5rem; padding-bottom: 0.5rem; }
+        .warehouse {
+            min-width: 1050px; border: 2px solid var(--border); border-radius: 6px;
+            overflow: hidden; background: var(--bg-card);
+        }
+        .wall-label {
+            font-size: 0.6rem; font-weight: 600; text-transform: uppercase;
+            letter-spacing: 0.15em; color: var(--fg-dim); text-align: center;
+            padding: 3px 0; background: var(--bg);
+        }
+        .wall-north { color: var(--accent); }
+        .wall-south { color: var(--orange); }
+        .row-flex { display: flex; }
+        .lane-row {
+            display: flex; align-items: center; justify-content: center; position: relative;
+            background: var(--lane); height: 24px;
+            font-size: 0.55rem; font-weight: 600; letter-spacing: 0.2em;
+            text-transform: uppercase; color: var(--fg-dim);
+        }
+        .door-tag {
+            position: absolute; left: 0; top: 0; bottom: 0;
+            background: var(--green); color: #000; font-size: 0.55rem; font-weight: 700;
+            padding: 0 8px; display: flex; align-items: center; letter-spacing: 0.05em;
+        }
+
+        /* Slot */
+        .slot {
+            flex: 0 0 42px; height: 68px; border-right: 1px solid var(--border);
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            gap: 1px; padding: 2px; position: relative; background: var(--bg-slot);
+            cursor: pointer; transition: background 0.15s, box-shadow 0.15s;
+        }
+        .slot:hover { background: var(--bg-hover); box-shadow: inset 0 0 0 2px var(--accent); z-index: 1; }
+        .slot.selected { box-shadow: inset 0 0 0 2px var(--green); background: var(--bg-hover); }
+        .slot-name { font-size: 0.6rem; font-weight: 700; color: var(--fg-bright); line-height: 1; }
+        .slot-product { font-size: 0.45rem; font-weight: 600; color: var(--yellow); line-height: 1.1; text-align: center; word-break: break-all; max-width: 40px; overflow: hidden; }
+        .slot-qty { font-size: 0.45rem; color: var(--green); font-weight: 600; }
+        .slot-crm { font-size: 0.45rem; color: var(--fg-dim); }
+        .slot-empty { font-size: 0.4rem; color: var(--fg-dim); opacity: 0.5; }
+        .crm-bar { position: absolute; bottom: 0; left: 0; right: 0; height: 3px; }
+        .has-brace::after {
+            content: ''; position: absolute; top: 2px; right: 2px;
+            width: 7px; height: 7px; border-radius: 50%; background: var(--red); opacity: 0.6;
+        }
+        .office-area {
+            flex: 0 0 calc(42px * 11); height: 68px; background: var(--office);
+            display: flex; align-items: center; justify-content: center;
+            font-size: 0.75rem; font-weight: 600; color: var(--fg-dim);
+            border-right: 2px solid var(--border); letter-spacing: 0.1em; cursor: default;
+        }
+        .slot-treater { background: var(--treater); }
+        .slot-waste { background: var(--waste); }
+        .slot-milo { background: var(--milo); }
+
+        /* Summary cards */
+        .summary-row { display: grid; grid-template-columns: repeat(auto-fit, minmax(160px, 1fr)); gap: 0.75rem; margin-bottom: 1.5rem; }
+        .stat-card { background: var(--bg-card); border: 1px solid var(--border); border-radius: 6px; padding: 0.75rem; }
+        .stat-label { font-size: 0.65rem; color: var(--fg-dim); text-transform: uppercase; letter-spacing: 0.05em; font-weight: 600; margin-bottom: 0.25rem; }
+        .stat-value { font-size: 1.5rem; font-weight: 700; color: var(--fg-bright); font-family: 'IBM Plex Mono', monospace; }
+        .stat-sub { font-size: 0.7rem; color: var(--fg-dim); margin-top: 0.15rem; }
+
+        /* Tables */
+        .table-wrap { overflow-x: auto; margin-bottom: 1.5rem; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.75rem; }
+        th { text-align: left; color: var(--fg-dim); font-weight: 600; padding: 6px 10px; border-bottom: 2px solid var(--border); font-size: 0.65rem; text-transform: uppercase; letter-spacing: 0.04em; }
+        td { padding: 5px 10px; border-bottom: 1px solid var(--border); }
+        tr:hover td { background: var(--bg-slot); }
+        .num { text-align: right; font-family: 'IBM Plex Mono', monospace; font-size: 0.7rem; }
+        .text-red { color: var(--red); }
+        .text-green { color: var(--green); }
+        .text-yellow { color: var(--yellow); }
+        .text-accent { color: var(--accent); }
+        .text-dim { color: var(--fg-dim); }
+        .text-bright { color: var(--fg-bright); font-weight: 600; }
+
+        /* Modal */
+        .modal-overlay {
+            display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6);
+            z-index: 100; align-items: center; justify-content: center; padding: 1rem;
+        }
+        .modal-overlay.active { display: flex; }
+        .modal {
+            background: var(--bg-card); border: 1px solid var(--border); border-radius: 8px;
+            width: 100%; max-width: 480px; max-height: 80vh; overflow-y: auto;
+        }
+        .modal-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 1rem 1.25rem; border-bottom: 1px solid var(--border);
+        }
+        .modal-header h3 { color: var(--fg-bright); font-size: 1rem; }
+        .modal-close { background: none; border: none; color: var(--fg-dim); font-size: 1.25rem; cursor: pointer; padding: 4px; }
+        .modal-close:hover { color: var(--fg-bright); }
+        .modal-body { padding: 1.25rem; }
+        .modal-body label { display: block; font-size: 0.75rem; color: var(--fg-dim); font-weight: 600; margin-bottom: 0.3rem; text-transform: uppercase; letter-spacing: 0.03em; }
+        .modal-body select, .modal-body input[type="number"] {
+            width: 100%; padding: 0.5rem 0.6rem; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 5px; color: var(--fg-bright); font-family: 'IBM Plex Sans', sans-serif;
+            font-size: 0.85rem; margin-bottom: 1rem;
+        }
+        .modal-body select:focus, .modal-body input:focus { outline: none; border-color: var(--accent); }
+        .modal-body select option { background: var(--bg); color: var(--fg); }
+        .slot-info { background: var(--bg); border-radius: 5px; padding: 0.6rem 0.75rem; margin-bottom: 1rem; font-size: 0.75rem; }
+        .slot-info p { margin-bottom: 0.25rem; }
+        .btn-row { display: flex; gap: 0.5rem; }
+        .btn { padding: 0.5rem 1rem; border-radius: 5px; font-weight: 600; cursor: pointer; font-size: 0.8rem; border: 1px solid var(--border); }
+        .btn-primary { background: var(--accent-dim); color: var(--fg-bright); border-color: var(--accent-dim); }
+        .btn-primary:hover { background: var(--accent); color: #000; }
+        .btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
+        .btn-danger:hover { background: var(--red); color: #fff; }
+        .btn-secondary { background: transparent; color: var(--fg); }
+        .btn-secondary:hover { background: var(--bg-hover); }
+        .product-crm-hint { font-size: 0.7rem; color: var(--fg-dim); margin-top: -0.75rem; margin-bottom: 1rem; }
+
+        /* Note */
+        .note-box { background: var(--bg-slot); border-left: 3px solid var(--accent); padding: 0.6rem 0.85rem; border-radius: 0 4px 4px 0; font-size: 0.75rem; line-height: 1.5; margin-bottom: 1rem; }
+
+        /* Search */
+        .search-input {
+            padding: 0.4rem 0.6rem; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 5px; color: var(--fg-bright); font-size: 0.8rem; width: 220px;
+        }
+        .search-input:focus { outline: none; border-color: var(--accent); }
+
+        @media (max-width: 768px) {
+            .nav { flex-direction: column; align-items: flex-start; }
+            .nav-right { margin-left: 0; }
+            .summary-row { grid-template-columns: 1fr 1fr; }
+        }
+    </style>
+</head>
+<body>
+    <script src="js/auth.js"></script>
+
+    <!-- Admin Gate -->
+    <div id="admin-gate" class="admin-gate">
+        <div class="admin-gate-box">
+            <h2>Warehouse Admin</h2>
+            <p>This tool is restricted to M77 AG operations management.</p>
+            <input type="password" id="admin-pw" placeholder="Admin password" autocomplete="off">
+            <button class="btn-primary" id="admin-submit">Unlock</button>
+            <div class="error" id="admin-error">Incorrect password.</div>
+        </div>
+    </div>
+
+    <!-- Main App (hidden until admin auth) -->
+    <div id="app" style="display:none">
+        <nav class="nav">
+            <div class="nav-brand"><a href="members.html">&larr; Member Dashboard</a></div>
+            <span class="nav-title">Warehouse Layout</span>
+            <div class="nav-right">
+                <button class="btn-sm" id="btn-clear-all" title="Clear all slot assignments">Reset Slots</button>
+                <button class="btn-sm" id="btn-logout" title="Lock admin access">Lock</button>
+            </div>
+        </nav>
+
+        <div class="container">
+            <!-- Info bar -->
+            <div class="info-bar">
+                <div class="compass">
+                    <span style="font-weight:600">WEST (Back)</span>
+                    <span>&larr;&mdash;&mdash;&mdash;&rarr;</span>
+                    <span style="font-weight:600">EAST (Door)</span>
+                </div>
+                <div>
+                    <div class="crm-gradient"></div>
+                    <div class="crm-labels"><span>Short Season</span><span>Long Season</span></div>
+                </div>
+                <div class="legend">
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--office)"></div> Office</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--green)"></div> Door</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--red);opacity:0.6;border-radius:50%;width:8px;height:8px"></div> Brace</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--treater)"></div> Treater</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--waste)"></div> Waste</div>
+                    <div class="legend-item"><div class="legend-swatch" style="background:var(--milo)"></div> Milo</div>
+                </div>
+            </div>
+
+            <!-- Warehouse Map -->
+            <div class="warehouse-wrap">
+                <div class="warehouse">
+                    <div class="wall-label wall-north">North Wall &mdash; Boxes (4 cols &times; 3 high per slot)</div>
+                    <div class="row-flex" id="north-row">
+                        <div class="office-area">Office</div>
+                    </div>
+                    <div class="lane-row">
+                        <div class="door-tag">DOOR &rarr;</div>
+                        Middle Lane
+                    </div>
+                    <div class="row-flex" id="south-row"></div>
+                    <div class="wall-label wall-south">South Wall &mdash; Bags (5 cols &times; 3 high per slot)</div>
+                </div>
+            </div>
+
+            <!-- Summary Stats -->
+            <div class="summary-row" id="summary-row">
+                <div class="stat-card"><div class="stat-label">Total Slots</div><div class="stat-value" id="st-slots">35</div><div class="stat-sub">12 North + 23 South</div></div>
+                <div class="stat-card"><div class="stat-label">Assigned Slots</div><div class="stat-value" id="st-assigned">0</div><div class="stat-sub" id="st-assigned-sub">of 33 usable</div></div>
+                <div class="stat-card"><div class="stat-label">Products On-Hand</div><div class="stat-value" id="st-physical">0</div><div class="stat-sub">units physically here</div></div>
+                <div class="stat-card"><div class="stat-label">Unassigned Physical</div><div class="stat-value" id="st-unassigned">0</div><div class="stat-sub">units need a slot</div></div>
+            </div>
+
+            <div class="note-box">
+                <strong>Placement Logic:</strong> Longer daylength (higher CRM) corn goes toward the east (door). Short season goes toward the west (back). Boxes on North, Bags on South. Click any slot to assign a product.
+            </div>
+
+            <!-- Inventory Table -->
+            <div class="section-header">2027 Active Inventory <span class="badge badge-blue" id="inv-count">0 products</span></div>
+            <p class="subtitle">Products with supply allocation or invoiced units &mdash; sorted by CRM</p>
+            <div style="margin-bottom:0.5rem"><input type="text" class="search-input" id="inv-search" placeholder="Search products..."></div>
+            <div class="table-wrap">
+                <table>
+                    <thead>
+                        <tr><th>Product</th><th>CRM</th><th style="text-align:right">Supply</th><th style="text-align:right">Invoiced</th><th style="text-align:right">Remaining</th><th style="text-align:right">Physical</th><th>Status</th><th>Assigned To</th></tr>
+                    </thead>
+                    <tbody id="inv-body"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <!-- Slot Assignment Modal -->
+    <div class="modal-overlay" id="modal-overlay">
+        <div class="modal">
+            <div class="modal-header">
+                <h3 id="modal-title">Assign Slot</h3>
+                <button class="modal-close" id="modal-close">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="slot-info" id="modal-slot-info"></div>
+                <label for="modal-product">Product</label>
+                <select id="modal-product"><option value="">-- Select product --</option></select>
+                <div class="product-crm-hint" id="modal-crm-hint"></div>
+                <label for="modal-qty">Quantity (units)</label>
+                <input type="number" id="modal-qty" min="0" placeholder="0">
+                <label for="modal-notes">Notes</label>
+                <input type="text" id="modal-notes" placeholder="Optional notes..." style="width:100%;padding:0.5rem 0.6rem;background:var(--bg);border:1px solid var(--border);border-radius:5px;color:var(--fg-bright);font-size:0.85rem;margin-bottom:1rem;">
+                <div class="btn-row">
+                    <button class="btn btn-primary" id="modal-save">Save</button>
+                    <button class="btn btn-danger" id="modal-clear">Clear Slot</button>
+                    <button class="btn btn-secondary" id="modal-cancel">Cancel</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+    (function() {
+        // ---- Admin auth ----
+        var gate = document.getElementById('admin-gate');
+        var app = document.getElementById('app');
+        var pwInput = document.getElementById('admin-pw');
+        var pwSubmit = document.getElementById('admin-submit');
+        var pwError = document.getElementById('admin-error');
+
+        function checkAdmin() {
+            try { return localStorage.getItem('adminAuth') === 'true'; } catch(e) { return false; }
+        }
+        function showApp() { gate.style.display = 'none'; app.style.display = 'block'; initWarehouse(); }
+
+        pwSubmit.addEventListener('click', function() {
+            if (pwInput.value === 'Vylor.345491') {
+                try { localStorage.setItem('adminAuth', 'true'); } catch(e) {}
+                showApp();
+            } else {
+                pwError.style.display = 'block';
+                pwInput.value = '';
+                pwInput.focus();
+            }
+        });
+        pwInput.addEventListener('keydown', function(e) { if (e.key === 'Enter') pwSubmit.click(); });
+
+        document.getElementById('btn-logout').addEventListener('click', function() {
+            try { localStorage.removeItem('adminAuth'); } catch(e) {}
+            gate.style.display = 'flex';
+            app.style.display = 'none';
+            pwInput.value = '';
+            pwError.style.display = 'none';
+        });
+
+        // ---- CRM data ----
+        var CRM_MAP = {
+            'P0046AM':100,'P0075AM':100,'P0075Q':100,'P00549':100,'P00549PCE':100,'P00549V':100,
+            'P0157':101,'P0157AM':101,'P0157AMXT':101,
+            'P02405V':102,
+            'P03115V':103,'P03357PCUE':103,'P0339Q':103,'P0343AML':103,'P03802PCE':103,
+            'P04651V':104,'P0487Q':104,
+            'P05081AML':105,'P05081PCUE':105,'P05466V':105,'P05466Q':105,'P0622AML':105,
+            'P0622Q':106,
+            'P07340Q':107,
+            'P08133Q':108,'P08215PCUE':108,'P0817Q':108,'P08527V':108,'P0859AM':108,
+            'P09076PCE':109,'P0924Q':109,'P0950Q':109,'P0995AM':109,
+            'P10300PCE':110,'P10625PCUE':110,'P10625V':110,'P10705V':110,
+            'P1089AMXT':110,'P1093AMXT':110,
+            'P1122AML':111,'P11259PCE':111,'P1151':111,'P1151AM':111,
+            'P12393V':112,'P1244AM':112,'P1244Q':112,'P12517PCUE':112,'P12517V':112,
+            'P12836PCE':112,'P12904AML':113,'P12904V':113,
+            'P13050AM':113,'P13476Q':113,'P13777PCUE':113,'P13777V':113,
+            'P1366AML':113,'P1366Q':113,'P1370AM':113,'P1370Q':113,'P1379AM':113,
+            'P14270PCE':114,'P14270V':114,'P14364PCUE':114,'P1415Q':114,'P1449AMX':114,'P1464AML':114,
+            'P14830AML':114,
+            'P15143WPCE':115,'P15395PCE':115,'P15517V':115,'P1548AM':115,'P1572AM':115,
+            'P1639WQ':116,'P1716Q':117,'P1718AML':117,'P17623PCE':117,'P17677V':117,
+            'P1742PCE':117,'P1742Q':117,'P1751Q':117,
+            'P18216PCUE':118,'P18512PCE':118,'P18512V':118,
+            'P1828AM':118,'P1828Q':118,'P1847AML':118,'P1870LRE':118,
+            'P2042AML':120,
+            'P8736AM':87,'P9211AM':92,'P9211Q':92,'P92399PCE':92,'P92399V':92,
+            'P9551Q':95,'P9608':96,'P9608AM':96,'P9621AMXT':96,'P96567PCE':96,'P96567V':96,
+            'P9845PCE':98,'P9845V':98,'P9880AM':98,'P9880AMXT':98,
+            'P99491PCE':99,'P99491V':99,'P9955V':99,'P9998Q':99
+        };
+
+        // ---- Inventory data (2027 CSV) ----
+        var INVENTORY = [
+            {prod:'P00549PCE',sup:40,inv:0,rem:40,phys:0,status:'Limited'},
+            {prod:'P00549V',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell'},
+            {prod:'P0075AM',sup:498,inv:479,rem:19,phys:0,status:'Keep Sell',demand:330},
+            {prod:'P0075Q',sup:492,inv:206,rem:286,phys:6,status:'Keep Sell',demand:200},
+            {prod:'P0157AMXT',sup:0,inv:487,rem:-487,phys:0,status:'Stop Sell'},
+            {prod:'P02405V',sup:180,inv:0,rem:180,phys:0,status:'Keep Sell'},
+            {prod:'P03115V',sup:271,inv:145,rem:126,phys:0,status:'Stop Sell'},
+            {prod:'P03357PCUE',sup:180,inv:260,rem:-80,phys:0,status:'Keep Sell'},
+            {prod:'P0339Q',sup:0,inv:80,rem:-80,phys:0,status:'Stop Sell'},
+            {prod:'P04651V',sup:305,inv:0,rem:305,phys:210,status:'Keep Sell'},
+            {prod:'P0487Q',sup:40,inv:0,rem:40,phys:0,status:'Keep Sell',demand:40},
+            {prod:'P05081AML',sup:38,inv:922,rem:-884,phys:38,status:'Stop Sell'},
+            {prod:'P05081PCUE',sup:1066,inv:248,rem:818,phys:60,status:'Limited'},
+            {prod:'P05466V',sup:1075,inv:1109,rem:-34,phys:810,status:'Keep Sell'},
+            {prod:'P0622Q',sup:30,inv:0,rem:30,phys:0,status:'Keep Sell',demand:30},
+            {prod:'P08215PCUE',sup:150,inv:0,rem:150,phys:0,status:'Keep Sell'},
+            {prod:'P08527V',sup:1490,inv:1339,rem:151,phys:400,status:'Keep Sell'},
+            {prod:'P0859AM',sup:87,inv:322,rem:-235,phys:22,status:'Keep Sell',demand:100},
+            {prod:'P09076PCE',sup:370,inv:250,rem:120,phys:0,status:'Keep Sell'},
+            {prod:'P0995AM',sup:378,inv:100,rem:278,phys:80,status:'Keep Sell',demand:450},
+            {prod:'P10300PCE',sup:95,inv:30,rem:65,phys:0,status:'Stop Sell'},
+            {prod:'P10705V',sup:20,inv:0,rem:20,phys:0,status:'Keep Sell'},
+            {prod:'P1122AML',sup:1700,inv:1734,rem:-34,phys:0,status:'Keep Sell',demand:1535},
+            {prod:'P11259PCE',sup:260,inv:275,rem:-15,phys:150,status:'Keep Sell'},
+            {prod:'P1244AM',sup:360,inv:100,rem:260,phys:200,status:'Keep Sell',demand:360},
+            {prod:'P12517PCUE',sup:0,inv:117,rem:-117,phys:0,status:'Keep Sell'},
+            {prod:'P12517V',sup:530,inv:410,rem:120,phys:150,status:'Under Review'},
+            {prod:'P12904AML',sup:51,inv:0,rem:51,phys:0,status:'Keep Sell'},
+            {prod:'P12904V',sup:50,inv:50,rem:0,phys:0,status:'Keep Sell'},
+            {prod:'P13777PCUE',sup:50,inv:92,rem:-42,phys:0,status:'Keep Sell'},
+            {prod:'P13777V',sup:154,inv:78,rem:76,phys:0,status:'Keep Sell'},
+            {prod:'P14364PCUE',sup:300,inv:0,rem:300,phys:100,status:'Keep Sell'},
+            {prod:'P14830AML',sup:4,inv:0,rem:4,phys:0,status:'Stop Sell'},
+            {prod:'P1548AM',sup:128,inv:150,rem:-22,phys:0,status:'Keep Sell',demand:180},
+            {prod:'P9845PCE',sup:0,inv:50,rem:-50,phys:0,status:'Limited'},
+            {prod:'P9845V',sup:0,inv:24,rem:-24,phys:0,status:'Limited'},
+            {prod:'P99491V',sup:73,inv:0,rem:73,phys:0,status:'Keep Sell'},
+            {prod:'P22Z02E',sup:100,inv:40,rem:60,phys:0,status:'Keep Sell',line:'Soybeans'},
+            {prod:'P24Z55PE',sup:87,inv:0,rem:87,phys:0,status:'Keep Sell',line:'Soybeans'},
+            {prod:'P26Z24E',sup:200,inv:0,rem:200,phys:0,status:'Keep Sell',line:'Soybeans'},
+            {prod:'86P20',sup:115,inv:115,rem:0,phys:0,status:'Keep Sell',line:'Sorghum'},
+            {prod:'877F',sup:15,inv:15,rem:0,phys:0,status:'Keep Sell',line:'Sorghum Sudan'}
+        ];
+
+        var BRACE_SLOTS = ['N2','N4','N7','N9','N11'];
+
+        function getCRM(prod) {
+            if (CRM_MAP[prod] !== undefined) return CRM_MAP[prod];
+            var base = prod.replace(/(AM|AML|AMXT|Q|V|PCE|PCUE|WQ|LRE|WPCE|PWUE)$/,'');
+            if (CRM_MAP[base] !== undefined) return CRM_MAP[base];
+            return null;
+        }
+
+        function crmColor(crm) {
+            if (crm === null) return '#8b949e';
+            var t = (crm - 87) / (120 - 87);
+            t = Math.max(0, Math.min(1, t));
+            if (t < 0.5) {
+                var t2 = t * 2;
+                return 'rgb(' + Math.round(59+t2*109) + ',' + Math.round(130-t2*45) + ',' + Math.round(246+t2*1) + ')';
+            }
+            var t2 = (t - 0.5) * 2;
+            return 'rgb(' + Math.round(168+t2*77) + ',' + Math.round(85+t2*73) + ',' + Math.round(247-t2*236) + ')';
+        }
+
+        // ---- Slot assignments (localStorage) ----
+        var STORAGE_KEY = 'warehouseSlots_2027';
+        var slotData = {};
+        function loadSlots() {
+            try {
+                var d = localStorage.getItem(STORAGE_KEY);
+                if (d) slotData = JSON.parse(d);
+            } catch(e) { slotData = {}; }
+        }
+        function saveSlots() {
+            try { localStorage.setItem(STORAGE_KEY, JSON.stringify(slotData)); } catch(e) {}
+        }
+
+        // ---- Build warehouse ----
+        var currentSlot = null;
+
+        function buildSlotEl(name, special) {
+            var div = document.createElement('div');
+            div.className = 'slot';
+            if (special === 'treater') div.classList.add('slot-treater');
+            if (special === 'waste') div.classList.add('slot-waste');
+            if (special === 'milo') div.classList.add('slot-milo');
+            if (BRACE_SLOTS.indexOf(name) >= 0) div.classList.add('has-brace');
+            div.dataset.slot = name;
+
+            var nameEl = document.createElement('div');
+            nameEl.className = 'slot-name';
+            nameEl.textContent = name;
+            div.appendChild(nameEl);
+
+            if (special) {
+                var sp = document.createElement('div');
+                sp.className = 'slot-product';
+                sp.style.color = 'var(--fg-dim)';
+                sp.textContent = special === 'treater' ? 'Treater' : special === 'waste' ? 'Waste' : 'Milo/Misc';
+                div.appendChild(sp);
+                div.style.cursor = 'default';
+            }
+
+            if (!special) {
+                div.addEventListener('click', function() { openModal(name); });
+            }
+            return div;
+        }
+
+        function updateSlotEl(name) {
+            var el = document.querySelector('[data-slot="' + name + '"]');
+            if (!el) return;
+            var children = el.querySelectorAll('.slot-product,.slot-qty,.slot-crm,.slot-empty,.crm-bar');
+            for (var i = 0; i < children.length; i++) children[i].remove();
+
+            var data = slotData[name];
+            if (data && data.product) {
+                var pe = document.createElement('div');
+                pe.className = 'slot-product';
+                pe.textContent = data.product;
+                el.appendChild(pe);
+
+                if (data.qty) {
+                    var qe = document.createElement('div');
+                    qe.className = 'slot-qty';
+                    qe.textContent = data.qty + ' u';
+                    el.appendChild(qe);
+                }
+
+                var crm = getCRM(data.product);
+                if (crm !== null) {
+                    var ce = document.createElement('div');
+                    ce.className = 'slot-crm mono';
+                    ce.textContent = crm;
+                    el.appendChild(ce);
+                }
+
+                var bar = document.createElement('div');
+                bar.className = 'crm-bar';
+                bar.style.background = crmColor(crm);
+                el.appendChild(bar);
+            } else {
+                var empty = document.createElement('div');
+                empty.className = 'slot-empty';
+                empty.textContent = 'Empty';
+                el.appendChild(empty);
+                var cols = document.createElement('div');
+                cols.className = 'slot-empty';
+                cols.textContent = name.startsWith('N') ? '4c×3' : '5c×3';
+                el.appendChild(cols);
+            }
+        }
+
+        // ---- Modal ----
+        var overlay = document.getElementById('modal-overlay');
+        var modalProduct = document.getElementById('modal-product');
+        var modalQty = document.getElementById('modal-qty');
+        var modalNotes = document.getElementById('modal-notes');
+        var modalTitle = document.getElementById('modal-title');
+        var modalSlotInfo = document.getElementById('modal-slot-info');
+        var modalCrmHint = document.getElementById('modal-crm-hint');
+
+        function openModal(name) {
+            currentSlot = name;
+            modalTitle.textContent = 'Slot ' + name;
+
+            var side = name.startsWith('N') ? 'North (Boxes)' : 'South (Bags)';
+            var cols = name.startsWith('N') ? 4 : 5;
+            var maxH = 3;
+            if (BRACE_SLOTS.indexOf(name) >= 0) maxH = '2-3 (ceiling brace in Col 2)';
+            modalSlotInfo.innerHTML = '<p><strong>Side:</strong> ' + side + '</p>' +
+                '<p><strong>Columns:</strong> ' + cols + ' &times; ' + maxH + ' high</p>';
+
+            // Populate product dropdown
+            modalProduct.innerHTML = '<option value="">-- Select product --</option>';
+            var sorted = INVENTORY.slice().sort(function(a,b) {
+                var ca = getCRM(a.prod) || 999, cb = getCRM(b.prod) || 999;
+                return ca - cb;
+            });
+            sorted.forEach(function(item) {
+                var crm = getCRM(item.prod);
+                var opt = document.createElement('option');
+                opt.value = item.prod;
+                opt.textContent = item.prod + (crm ? ' (CRM ' + crm + ')' : '') + ' — ' + item.status;
+                modalProduct.appendChild(opt);
+            });
+
+            var data = slotData[name] || {};
+            modalProduct.value = data.product || '';
+            modalQty.value = data.qty || '';
+            modalNotes.value = data.notes || '';
+            updateCrmHint();
+
+            overlay.classList.add('active');
+        }
+
+        function closeModal() {
+            overlay.classList.remove('active');
+            currentSlot = null;
+        }
+
+        function updateCrmHint() {
+            var prod = modalProduct.value;
+            if (!prod) { modalCrmHint.textContent = ''; return; }
+            var crm = getCRM(prod);
+            var item = INVENTORY.find(function(i) { return i.prod === prod; });
+            var parts = [];
+            if (crm) parts.push('CRM ' + crm);
+            if (item) {
+                parts.push('Supply: ' + item.sup);
+                parts.push('Invoiced: ' + item.inv);
+                if (item.phys > 0) parts.push('Physical: ' + item.phys);
+            }
+            modalCrmHint.textContent = parts.join(' | ');
+        }
+
+        modalProduct.addEventListener('change', updateCrmHint);
+
+        document.getElementById('modal-save').addEventListener('click', function() {
+            if (!currentSlot) return;
+            var prod = modalProduct.value;
+            if (!prod) { closeModal(); return; }
+            slotData[currentSlot] = { product: prod, qty: parseInt(modalQty.value) || 0, notes: modalNotes.value || '' };
+            saveSlots();
+            updateSlotEl(currentSlot);
+            updateSummary();
+            updateInvTable();
+            closeModal();
+        });
+
+        document.getElementById('modal-clear').addEventListener('click', function() {
+            if (!currentSlot) return;
+            delete slotData[currentSlot];
+            saveSlots();
+            updateSlotEl(currentSlot);
+            updateSummary();
+            updateInvTable();
+            closeModal();
+        });
+
+        document.getElementById('modal-cancel').addEventListener('click', closeModal);
+        document.getElementById('modal-close').addEventListener('click', closeModal);
+        overlay.addEventListener('click', function(e) { if (e.target === overlay) closeModal(); });
+
+        // ---- Clear all ----
+        document.getElementById('btn-clear-all').addEventListener('click', function() {
+            if (!confirm('Clear all slot assignments? This cannot be undone.')) return;
+            slotData = {};
+            saveSlots();
+            var allSlots = document.querySelectorAll('.slot[data-slot]');
+            allSlots.forEach(function(el) { updateSlotEl(el.dataset.slot); });
+            updateSummary();
+            updateInvTable();
+        });
+
+        // ---- Summary stats ----
+        function updateSummary() {
+            var assigned = 0, totalPhys = 0, assignedPhys = 0;
+            for (var key in slotData) {
+                if (slotData[key] && slotData[key].product) assigned++;
+            }
+            INVENTORY.forEach(function(item) { totalPhys += item.phys; });
+            for (var key in slotData) {
+                if (slotData[key] && slotData[key].qty) assignedPhys += slotData[key].qty;
+            }
+            document.getElementById('st-assigned').textContent = assigned;
+            document.getElementById('st-physical').textContent = totalPhys.toLocaleString();
+            document.getElementById('st-unassigned').textContent = Math.max(0, totalPhys - assignedPhys).toLocaleString();
+        }
+
+        // ---- Inventory table ----
+        function getSlotForProduct(prod) {
+            for (var key in slotData) {
+                if (slotData[key] && slotData[key].product === prod) return key;
+            }
+            return null;
+        }
+
+        function updateInvTable(filter) {
+            var tbody = document.getElementById('inv-body');
+            tbody.innerHTML = '';
+            var sorted = INVENTORY.slice().sort(function(a,b) {
+                var ca = getCRM(a.prod) || 999, cb = getCRM(b.prod) || 999;
+                return ca - cb;
+            });
+            var f = (filter || '').toLowerCase();
+            var count = 0;
+            sorted.forEach(function(item) {
+                if (f && item.prod.toLowerCase().indexOf(f) === -1) return;
+                count++;
+                var crm = getCRM(item.prod);
+                var slot = getSlotForProduct(item.prod);
+                var tr = document.createElement('tr');
+                tr.innerHTML =
+                    '<td class="text-bright">' + item.prod + '</td>' +
+                    '<td class="num" style="color:' + crmColor(crm) + '">' + (crm || '?') + '</td>' +
+                    '<td class="num">' + item.sup.toLocaleString() + '</td>' +
+                    '<td class="num">' + item.inv.toLocaleString() + '</td>' +
+                    '<td class="num ' + (item.rem < 0 ? 'text-red' : 'text-green') + '">' + item.rem.toLocaleString() + '</td>' +
+                    '<td class="num ' + (item.phys > 0 ? 'text-yellow' : 'text-dim') + '">' + (item.phys > 0 ? item.phys.toLocaleString() : '—') + '</td>' +
+                    '<td class="' + (item.status === 'Stop Sell' || item.status === 'Limited' ? 'text-red' : '') + '">' + item.status + '</td>' +
+                    '<td>' + (slot ? '<span class="badge badge-green">' + slot + '</span>' : '<span class="text-dim">—</span>') + '</td>';
+                tbody.appendChild(tr);
+            });
+            document.getElementById('inv-count').textContent = count + ' products';
+        }
+
+        document.getElementById('inv-search').addEventListener('input', function() {
+            updateInvTable(this.value);
+        });
+
+        // ---- Init ----
+        function initWarehouse() {
+            loadSlots();
+
+            var northRow = document.getElementById('north-row');
+            for (var i = 1; i <= 12; i++) {
+                northRow.appendChild(buildSlotEl('N' + i));
+            }
+
+            var southRow = document.getElementById('south-row');
+            for (var i = 1; i <= 23; i++) {
+                var special = null;
+                if (i === 22) special = 'milo';
+                if (i === 23) special = 'treater';
+                southRow.appendChild(buildSlotEl('S' + i, special));
+            }
+
+            var allNames = [];
+            for (var i = 1; i <= 12; i++) allNames.push('N' + i);
+            for (var i = 1; i <= 23; i++) allNames.push('S' + i);
+            allNames.forEach(function(name) { updateSlotEl(name); });
+
+            updateSummary();
+            updateInvTable();
+        }
+
+        // Run admin check after all declarations
+        if (checkAdmin()) { showApp(); }
+    })();
+    </script>
+</body>
+</html>
