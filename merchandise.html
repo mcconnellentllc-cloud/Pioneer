@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Pioneer Merchandise | YourAgInfo.com</title>
+    <link rel="stylesheet" href="css/style.css">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700&family=Source+Serif+4:wght@400;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        .merch-page { min-height: 100vh; display: flex; flex-direction: column; }
+        .merch-hero {
+            padding: 100px 0 40px;
+            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
+            text-align: center;
+            border-bottom: 3px solid var(--gold);
+        }
+        .merch-hero h1 {
+            font-size: clamp(28px, 5vw, 42px);
+            color: #fff;
+            margin-bottom: 8px;
+        }
+        .merch-hero p {
+            font-size: 16px;
+            color: rgba(255,255,255,0.65);
+            max-width: 500px;
+            margin: 0 auto;
+        }
+        .merch-body {
+            flex: 1;
+            padding: 32px 0 60px;
+            background: var(--gray-50);
+        }
+        .merch-nav {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 8px;
+        }
+        .merch-back {
+            font-size: 14px;
+            font-weight: 600;
+            color: var(--green-dark);
+            text-decoration: none;
+        }
+        .merch-back:hover { text-decoration: underline; }
+
+        /* Source tabs */
+        .source-tabs {
+            display: flex;
+            gap: 8px;
+            margin-bottom: 12px;
+            flex-wrap: wrap;
+        }
+        .source-tab {
+            padding: 8px 18px;
+            border-radius: 6px;
+            font-size: 13px;
+            font-weight: 700;
+            cursor: pointer;
+            border: 2px solid var(--gray-300);
+            background: var(--white);
+            color: var(--gray-600);
+            transition: all 0.15s;
+        }
+        .source-tab:hover { border-color: var(--green-dark); color: var(--green-dark); }
+        .source-tab.active {
+            background: var(--green-dark);
+            color: var(--white);
+            border-color: var(--green-dark);
+        }
+
+        /* Category pills */
+        .cat-pills {
+            display: flex;
+            gap: 6px;
+            flex-wrap: wrap;
+            margin-bottom: 20px;
+            padding-bottom: 16px;
+            border-bottom: 1px solid var(--gray-200);
+        }
+        .cat-pill {
+            padding: 5px 14px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+            cursor: pointer;
+            border: 1px solid var(--gray-300);
+            background: var(--white);
+            color: var(--gray-600);
+            transition: all 0.15s;
+        }
+        .cat-pill:hover { border-color: var(--gold); color: var(--gold); }
+        .cat-pill.active {
+            background: var(--gold);
+            color: var(--green-dark);
+            border-color: var(--gold);
+        }
+
+        /* Product count */
+        .prod-count {
+            font-size: 13px;
+            color: var(--gray-500);
+            margin-bottom: 16px;
+        }
+        .prod-count strong { color: var(--gray-800); }
+
+        /* Product grid */
+        .prod-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+            gap: 16px;
+        }
+        .prod-card {
+            background: var(--white);
+            border: 1px solid var(--gray-200);
+            border-radius: 10px;
+            overflow: hidden;
+            transition: all 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+        .prod-card:hover {
+            box-shadow: 0 6px 24px rgba(0,0,0,0.1);
+            transform: translateY(-3px);
+        }
+        .prod-img {
+            width: 100%;
+            aspect-ratio: 1;
+            object-fit: contain;
+            background: #f5f5f5;
+            padding: 12px;
+        }
+        .prod-img-placeholder {
+            width: 100%;
+            aspect-ratio: 1;
+            background: linear-gradient(135deg, #e8e8e8, #d0d0d0);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 40px;
+            color: #bbb;
+        }
+        .prod-info {
+            padding: 14px;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+        .prod-source-tag {
+            display: inline-block;
+            font-size: 9px;
+            font-weight: 700;
+            letter-spacing: 1px;
+            text-transform: uppercase;
+            padding: 2px 8px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+            width: fit-content;
+        }
+        .prod-source-tag.tag-4tf {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .prod-source-tag.tag-tom {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+        .prod-name {
+            font-family: var(--font-heading);
+            font-size: 15px;
+            font-weight: 600;
+            color: var(--gray-800);
+            margin-bottom: 4px;
+            line-height: 1.3;
+        }
+        .prod-cat {
+            font-size: 11px;
+            color: var(--gray-500);
+            margin-bottom: 8px;
+        }
+        .prod-price {
+            font-size: 18px;
+            font-weight: 700;
+            color: var(--green-dark);
+            margin-top: auto;
+        }
+        .prod-link {
+            display: block;
+            text-align: center;
+            margin-top: 10px;
+            padding: 8px;
+            background: var(--green-dark);
+            color: var(--white);
+            border-radius: 6px;
+            font-size: 12px;
+            font-weight: 700;
+            text-decoration: none;
+            transition: background 0.15s;
+        }
+        .prod-link:hover { background: var(--green-medium); }
+
+        /* Loading / empty */
+        .merch-loading {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--gray-500);
+            font-size: 15px;
+        }
+        .merch-loading .spinner {
+            display: inline-block;
+            width: 32px;
+            height: 32px;
+            border: 3px solid var(--gray-200);
+            border-top-color: var(--green-dark);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin-bottom: 12px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .merch-empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: var(--gray-500);
+        }
+
+        @media (max-width: 600px) {
+            .prod-grid { grid-template-columns: repeat(2, 1fr); gap: 10px; }
+            .prod-info { padding: 10px; }
+            .prod-name { font-size: 13px; }
+            .prod-price { font-size: 16px; }
+        }
+    </style>
+</head>
+<body class="merch-page">
+    <nav class="navbar">
+        <div class="container">
+            <a href="index.html" class="logo">
+                <img src="images/logo-nav.svg" alt="YourAgInfo" class="logo-svg">
+                <span class="logo-divider"></span>
+                <span class="logo-subtitle">McConnell Enterprises</span>
+            </a>
+            <ul class="nav-links">
+                <li><a href="members.html">Dashboard</a></li>
+                <li><a href="index.html">Home</a></li>
+            </ul>
+        </div>
+    </nav>
+
+    <header class="merch-hero">
+        <div class="container">
+            <h1>Pioneer Merchandise</h1>
+            <p>Hats, jackets, gear &amp; more from 4 The Field and Tools of Marketing</p>
+        </div>
+    </header>
+
+    <main class="merch-body">
+        <div class="container">
+            <div class="merch-nav">
+                <a href="members.html" class="merch-back">&larr; Back to Dashboard</a>
+            </div>
+
+            <div class="source-tabs" id="sourceTabs">
+                <button class="source-tab active" data-source="all">All Sources</button>
+                <button class="source-tab" data-source="4 The Field">4 The Field</button>
+                <button class="source-tab" data-source="Tools of Marketing">Tools of Marketing</button>
+            </div>
+
+            <div class="cat-pills" id="catPills"></div>
+
+            <div class="prod-count" id="prodCount"></div>
+
+            <div id="merchContent">
+                <div class="merch-loading">
+                    <div class="spinner"></div>
+                    <div>Loading merchandise...</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <footer class="footer">
+        <div class="container">
+            <div class="footer-content">
+                <div class="footer-brand">
+                    <img src="images/logo-nav.svg" alt="YourAgInfo" class="footer-logo-svg">
+                    <span class="logo-divider"></span>
+                    <span class="logo-subtitle">McConnell Enterprises</span>
+                </div>
+                <p class="footer-location">Haxtun, Colorado</p>
+            </div>
+            <div class="footer-bottom">
+                <p>Copyright 2026 McConnell Enterprises LLC. All rights reserved.</p>
+            </div>
+        </div>
+    </footer>
+
+    <script src="js/auth.js"></script>
+    <script>
+        var AT_BASE = 'app1NuXlsl0KMFbxW';
+        var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
+        var AT_MERCH = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
+
+        var allProducts = [];
+        var activeSource = 'all';
+        var activeCat = 'all';
+
+        function fetchMerch() {
+            var url = AT_MERCH + '?pageSize=100&sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc';
+            fetchPage(url, []);
+        }
+
+        function fetchPage(url, acc) {
+            fetch(url, { headers: { 'Authorization': 'Bearer ' + AT_TOKEN } })
+                .then(function(r) { return r.json(); })
+                .then(function(data) {
+                    var records = data.records || [];
+                    for (var i = 0; i < records.length; i++) {
+                        acc.push(records[i].fields);
+                    }
+                    if (data.offset) {
+                        fetchPage(AT_MERCH + '?pageSize=100&offset=' + data.offset + '&sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc', acc);
+                    } else {
+                        allProducts = acc;
+                        buildUI();
+                    }
+                })
+                .catch(function(err) {
+                    document.getElementById('merchContent').innerHTML = '<div class="merch-empty">Unable to load merchandise. Please try again later.</div>';
+                });
+        }
+
+        function buildUI() {
+            buildCatPills();
+            renderProducts();
+            setupTabs();
+        }
+
+        function getFiltered() {
+            return allProducts.filter(function(p) {
+                if (activeSource !== 'all' && p.Source !== activeSource) return false;
+                if (activeCat !== 'all' && p.Category !== activeCat) return false;
+                return true;
+            });
+        }
+
+        function getCategories() {
+            var cats = {};
+            var source = activeSource;
+            for (var i = 0; i < allProducts.length; i++) {
+                var p = allProducts[i];
+                if (source !== 'all' && p.Source !== source) continue;
+                var c = p.Category || 'Other';
+                cats[c] = (cats[c] || 0) + 1;
+            }
+            return Object.keys(cats).sort();
+        }
+
+        function buildCatPills() {
+            var cats = getCategories();
+            var el = document.getElementById('catPills');
+            var html = '<button class="cat-pill' + (activeCat === 'all' ? ' active' : '') + '" data-cat="all">All</button>';
+            for (var i = 0; i < cats.length; i++) {
+                html += '<button class="cat-pill' + (activeCat === cats[i] ? ' active' : '') + '" data-cat="' + cats[i] + '">' + cats[i] + '</button>';
+            }
+            el.innerHTML = html;
+
+            var pills = el.querySelectorAll('.cat-pill');
+            for (var j = 0; j < pills.length; j++) {
+                pills[j].addEventListener('click', function() {
+                    activeCat = this.getAttribute('data-cat');
+                    buildCatPills();
+                    renderProducts();
+                });
+            }
+        }
+
+        function setupTabs() {
+            var tabs = document.querySelectorAll('.source-tab');
+            for (var i = 0; i < tabs.length; i++) {
+                tabs[i].addEventListener('click', function() {
+                    for (var j = 0; j < tabs.length; j++) tabs[j].classList.remove('active');
+                    this.classList.add('active');
+                    activeSource = this.getAttribute('data-source');
+                    activeCat = 'all';
+                    buildCatPills();
+                    renderProducts();
+                });
+            }
+        }
+
+        function renderProducts() {
+            var filtered = getFiltered();
+            var countEl = document.getElementById('prodCount');
+            countEl.innerHTML = '<strong>' + filtered.length + '</strong> product' + (filtered.length !== 1 ? 's' : '');
+
+            if (filtered.length === 0) {
+                document.getElementById('merchContent').innerHTML = '<div class="merch-empty">No products found. Crawlers run Monday mornings and Thursday afternoons.</div>';
+                return;
+            }
+
+            var html = '<div class="prod-grid">';
+            for (var i = 0; i < filtered.length; i++) {
+                var p = filtered[i];
+                var srcClass = p.Source === '4 The Field' ? 'tag-4tf' : 'tag-tom';
+                var srcLabel = p.Source === '4 The Field' ? '4 The Field' : 'Tools of Marketing';
+                var priceStr = p.Price ? '$' + p.Price.toFixed(2) : '';
+                var imgHtml = p.ImageURL
+                    ? '<img class="prod-img" src="' + p.ImageURL + '" alt="' + (p.Name || '').replace(/"/g, '&quot;') + '" onerror="this.style.display=\'none\';this.nextElementSibling.style.display=\'flex\'"><div class="prod-img-placeholder" style="display:none">&#127790;</div>'
+                    : '<div class="prod-img-placeholder">&#127790;</div>';
+                var linkHtml = p.URL ? '<a href="' + p.URL + '" class="prod-link" target="_blank" rel="noopener">View Product</a>' : '';
+
+                html += '<div class="prod-card">';
+                html += imgHtml;
+                html += '<div class="prod-info">';
+                html += '<span class="prod-source-tag ' + srcClass + '">' + srcLabel + '</span>';
+                html += '<div class="prod-name">' + (p.Name || 'Product') + '</div>';
+                if (p.Category) html += '<div class="prod-cat">' + p.Category + '</div>';
+                if (priceStr) html += '<div class="prod-price">' + priceStr + '</div>';
+                html += linkHtml;
+                html += '</div></div>';
+            }
+            html += '</div>';
+            document.getElementById('merchContent').innerHTML = html;
+        }
+
+        fetchMerch();
+    </script>
+</body>
+</html>
