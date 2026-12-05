@@ -1,0 +1,319 @@
+/**
+ * Tools of Marketing Pioneer Merchandise Crawler
+ * Scrapes product catalog from toolsofmarketing-pioneer.com (login required)
+ * and pushes to Airtable "Merchandise" table.
+ *
+ * Run via GitHub Actions or: node scripts/crawl-toolsofmarketing.js
+ * Requires env vars: AIRTABLE_TOKEN, AIRTABLE_BASE, TOM_EMAIL, TOM_PASSWORD
+ */
+
+const { chromium } = require('playwright');
+
+const AT_BASE = process.env.AIRTABLE_BASE || 'app1NuXlsl0KMFbxW';
+const AT_TOKEN = process.env.AIRTABLE_TOKEN;
+const AT_TABLE = 'Merchandise';
+const AT_URL = `https://api.airtable.com/v0/${AT_BASE}/${encodeURIComponent(AT_TABLE)}`;
+const SITE = 'https://toolsofmarketing-pioneer.com';
+const SOURCE = 'Tools of Marketing';
+
+const TOM_EMAIL = process.env.TOM_EMAIL;
+const TOM_PASSWORD = process.env.TOM_PASSWORD;
+
+if (!AT_TOKEN) { console.error('AIRTABLE_TOKEN required'); process.exit(1); }
+if (!TOM_EMAIL || !TOM_PASSWORD) { console.error('TOM_EMAIL and TOM_PASSWORD required'); process.exit(1); }
+
+async function airtableFetch(path, opts) {
+    const url = path.startsWith('http') ? path : AT_URL + path;
+    const res = await fetch(url, {
+        ...opts,
+        headers: {
+            'Authorization': `Bearer ${AT_TOKEN}`,
+            'Content-Type': 'application/json',
+            ...(opts?.headers || {})
+        }
+    });
+    if (!res.ok) {
+        const text = await res.text();
+        throw new Error(`Airtable ${res.status}: ${text}`);
+    }
+    return res.json();
+}
+
+async function getExistingProducts() {
+    const existing = new Map();
+    let offset = null;
+    do {
+        const params = new URLSearchParams({
+            filterByFormula: `{Source}='${SOURCE}'`,
+            pageSize: '100'
+        });
+        if (offset) params.set('offset', offset);
+        const data = await airtableFetch(`?${params}`);
+        for (const r of (data.records || [])) {
+            existing.set(r.fields.SKU || r.fields.Name, r.id);
+        }
+        offset = data.offset || null;
+    } while (offset);
+    return existing;
+}
+
+async function upsertProducts(products, existing) {
+    let created = 0, updated = 0;
+    const batches = [];
+    for (let i = 0; i < products.length; i += 10) {
+        batches.push(products.slice(i, i + 10));
+    }
+    for (const batch of batches) {
+        const toCreate = [];
+        const toUpdate = [];
+        for (const p of batch) {
+            const key = p.SKU || p.Name;
+            const recordId = existing.get(key);
+            const fields = {
+                Name: p.Name,
+                SKU: p.SKU || '',
+                Category: p.Category || '',
+                Price: p.Price || null,
+                ImageURL: p.ImageURL || '',
+                URL: p.URL || '',
+                Description: p.Description || '',
+                Source: SOURCE,
+                InStock: p.InStock !== false,
+                LastCrawled: new Date().toISOString()
+            };
+            if (recordId) {
+                toUpdate.push({ id: recordId, fields });
+            } else {
+                toCreate.push({ fields });
+            }
+        }
+        if (toCreate.length > 0) {
+            await airtableFetch('', { method: 'POST', body: JSON.stringify({ records: toCreate }) });
+            created += toCreate.length;
+        }
+        if (toUpdate.length > 0) {
+            await airtableFetch('', { method: 'PATCH', body: JSON.stringify({ records: toUpdate }) });
+            updated += toUpdate.length;
+        }
+        if (batches.length > 1) await sleep(250);
+    }
+    console.log(`  Created: ${created}, Updated: ${updated}`);
+}
+
+function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+// Known categories from the sidebar
+const CATEGORIES = [
+    'Pioneer Corn', 'Sorghum', 'Z-Series', 'Event Items',
+    'Hats/Gloves', 'Household', "Men's", "Ladies'",
+    'Tools', 'Youth', 'Gift Certificates', 'Closeout'
+];
+
+async function login(page) {
+    console.log('Logging in...');
+    await page.goto(SITE, { waitUntil: 'networkidle', timeout: 30000 });
+    await sleep(2000);
+
+    // Fill login form
+    await page.fill('input[type="email"], input[name*="email"], input[name*="Email"]', TOM_EMAIL);
+    await page.fill('input[type="password"], input[name*="password"], input[name*="Password"]', TOM_PASSWORD);
+    await page.click('input[type="submit"], button[type="submit"], input[value="Log In"], button:has-text("Log In")');
+
+    await page.waitForNavigation({ waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
+    await sleep(2000);
+
+    // Verify login succeeded
+    const url = page.url();
+    const hasLogin = await page.locator('input[type="password"]').count();
+    if (hasLogin > 0) {
+        throw new Error('Login failed — still on login page');
+    }
+    console.log('  Logged in successfully');
+}
+
+async function crawlCatalog() {
+    console.log('Launching browser...');
+    const browser = await chromium.launch({ headless: true });
+    const context = await browser.newContext();
+    const page = await context.newPage();
+    const products = [];
+
+    try {
+        await login(page);
+
+        // Navigate category by category
+        for (const catName of CATEGORIES) {
+            console.log(`  Crawling: ${catName}`);
+            try {
+                // Click the category link in the sidebar
+                const link = page.locator(`a:has-text("${catName}")`).first();
+                if (await link.count() === 0) {
+                    console.log(`    Category not found: ${catName}`);
+                    continue;
+                }
+                await link.click();
+                await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+                await sleep(1500);
+
+                // Handle pagination
+                let pageNum = 1;
+                while (true) {
+                    const pageProducts = await scrapeProductList(page, catName);
+                    for (const p of pageProducts) {
+                        if (!products.find(x => x.URL === p.URL || (x.SKU && x.SKU === p.SKU))) {
+                            products.push(p);
+                        }
+                    }
+
+                    // Check for next page
+                    const nextLink = page.locator('a:has-text("Next"), a:has-text(">>"), .pagination a.next, [class*="next-page"]').first();
+                    if (await nextLink.count() > 0 && pageNum < 20) {
+                        await nextLink.click();
+                        await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+                        await sleep(1000);
+                        pageNum++;
+                    } else {
+                        break;
+                    }
+                }
+
+                console.log(`    Found ${pageProducts?.length || 0} products`);
+            } catch (err) {
+                console.log(`    Error: ${err.message}`);
+            }
+        }
+
+        // Get product details
+        console.log(`\nScraping ${products.length} product details...`);
+        for (let i = 0; i < products.length; i++) {
+            const p = products[i];
+            if (!p.URL) continue;
+            try {
+                const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
+                await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+                await sleep(1000);
+
+                const detail = await page.evaluate(() => {
+                    const name = document.querySelector('h1, h2.product-name, .product-title');
+                    const price = document.querySelector('.price, .product-price, [class*="price"]');
+                    const sku = document.querySelector('[class*="sku"], .product-code, .item-number');
+                    const desc = document.querySelector('.product-description, .description');
+                    const img = document.querySelector('.product-image img, .main-image img, .gallery img');
+
+                    let priceText = price ? price.textContent.trim() : '';
+                    if (!priceText) {
+                        const m = document.body.innerText.match(/\$[\d,]+\.?\d*/);
+                        if (m) priceText = m[0];
+                    }
+
+                    return {
+                        name: name ? name.textContent.trim() : '',
+                        price: priceText,
+                        sku: sku ? sku.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '') : '',
+                        description: desc ? desc.textContent.trim().substring(0, 500) : '',
+                        imageUrl: img ? img.src : ''
+                    };
+                });
+
+                if (detail.name) p.Name = detail.name;
+                if (detail.price) {
+                    const m = detail.price.match(/[\d,]+\.?\d*/);
+                    if (m) p.Price = parseFloat(m[0].replace(/,/g, ''));
+                }
+                if (detail.sku) p.SKU = detail.sku;
+                if (detail.description) p.Description = detail.description;
+                if (detail.imageUrl && !p.ImageURL) p.ImageURL = detail.imageUrl;
+
+                if (i % 10 === 0 && i > 0) console.log(`  ${i}/${products.length} done`);
+            } catch (err) {
+                console.log(`    Detail error: ${err.message}`);
+            }
+        }
+
+    } finally {
+        await browser.close();
+    }
+
+    return products;
+}
+
+async function scrapeProductList(page, category) {
+    return page.evaluate((cat) => {
+        const items = [];
+        const cards = document.querySelectorAll(
+            '.product, .product-card, .product-item, [class*="product-list"] > *, .grid-item, .item-cell, td[class*="product"], .category-product'
+        );
+
+        for (const card of cards) {
+            const link = card.querySelector('a[href]');
+            const img = card.querySelector('img');
+            const name = card.querySelector('h2, h3, h4, .product-name, .name, strong');
+            const price = card.querySelector('.price, [class*="price"]');
+
+            if (!link && !img && !name) continue;
+
+            let priceVal = '';
+            if (price) {
+                const m = price.textContent.match(/\$[\d,]+\.?\d*/);
+                if (m) priceVal = m[0];
+            }
+
+            items.push({
+                Name: name ? name.textContent.trim() : (img ? img.alt || '' : ''),
+                URL: link ? link.getAttribute('href') : '',
+                ImageURL: img ? img.src : '',
+                Price: priceVal ? parseFloat(priceVal.replace(/[$,]/g, '')) : null,
+                Category: cat || '',
+                SKU: '',
+                Description: '',
+                InStock: true
+            });
+        }
+
+        // Fallback
+        if (items.length === 0) {
+            const links = document.querySelectorAll('a[href*="product"], a[href*="item"]');
+            for (const link of links) {
+                const img = link.querySelector('img');
+                if (!img) continue;
+                items.push({
+                    Name: img.alt || link.textContent.trim() || '',
+                    URL: link.getAttribute('href'),
+                    ImageURL: img.src || '',
+                    Price: null,
+                    Category: cat || '',
+                    SKU: '',
+                    Description: '',
+                    InStock: true
+                });
+            }
+        }
+
+        return items;
+    }, category);
+}
+
+async function main() {
+    console.log('=== Tools of Marketing Crawler ===');
+    console.log(`${new Date().toISOString()}\n`);
+
+    const products = await crawlCatalog();
+    console.log(`\nTotal products found: ${products.length}`);
+
+    if (products.length === 0) {
+        console.log('No products found. Login may have failed or site structure changed.');
+        process.exit(1);
+    }
+
+    console.log('\nSyncing to Airtable...');
+    const existing = await getExistingProducts();
+    console.log(`  Existing records: ${existing.size}`);
+    await upsertProducts(products, existing);
+
+    console.log('\nDone!');
+}
+
+main().catch(err => {
+    console.error('Fatal error:', err);
+    process.exit(1);
+});

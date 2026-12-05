@@ -1,0 +1,60 @@
+name: Crawl Pioneer Merchandise
+
+on:
+  schedule:
+    # Run weekly on Monday at 6 AM UTC (midnight MST)
+    - cron: '0 6 * * 1'
+  workflow_dispatch:
+    inputs:
+      source:
+        description: 'Which source to crawl'
+        required: false
+        default: 'both'
+        type: choice
+        options:
+          - both
+          - 4thefield
+          - toolsofmarketing
+
+jobs:
+  crawl-4thefield:
+    if: ${{ github.event_name == 'schedule' || github.event.inputs.source == 'both' || github.event.inputs.source == '4thefield' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: npx playwright install chromium --with-deps
+
+      - name: Crawl 4 The Field
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+        run: node scripts/crawl-4thefield.js
+
+  crawl-toolsofmarketing:
+    if: ${{ github.event_name == 'schedule' || github.event.inputs.source == 'both' || github.event.inputs.source == 'toolsofmarketing' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Install Playwright
+        run: npx playwright install chromium --with-deps
+
+      - name: Crawl Tools of Marketing
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+          TOM_EMAIL: ${{ secrets.TOM_EMAIL }}
+          TOM_PASSWORD: ${{ secrets.TOM_PASSWORD }}
+        run: node scripts/crawl-toolsofmarketing.js
