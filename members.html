@@ -758,8 +758,8 @@
             display: flex;
             align-items: center;
             gap: 24px;
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 60%, #0f3460 100%);
-            border: 2px solid #e8c76a;
+            background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-medium) 100%);
+            border: 2px solid var(--gold);
             border-radius: 12px;
             padding: 28px 32px;
             margin-bottom: 16px;
@@ -776,24 +776,29 @@
             right: -20%;
             width: 300px;
             height: 300px;
-            background: radial-gradient(circle, rgba(232,199,106,0.08) 0%, transparent 70%);
+            background: radial-gradient(circle, rgba(201,162,39,0.1) 0%, transparent 70%);
             pointer-events: none;
         }
         .merch-banner:hover {
-            box-shadow: 0 8px 32px rgba(0,0,0,0.3);
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
             transform: translateY(-2px);
         }
         .merch-icon {
-            font-size: 36px;
             flex-shrink: 0;
             width: 60px;
             height: 60px;
-            background: rgba(232,199,106,0.12);
-            border: 1px solid rgba(232,199,106,0.25);
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
             border-radius: 12px;
             display: flex;
             align-items: center;
             justify-content: center;
+            overflow: hidden;
+        }
+        .merch-icon img {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
         }
         .merch-text {
             flex: 1;
@@ -801,8 +806,8 @@
         }
         .merch-tag {
             display: inline-block;
-            background: #e8c76a;
-            color: #1a1a2e;
+            background: var(--gold);
+            color: var(--green-dark);
             font-size: 9px;
             font-weight: 800;
             letter-spacing: 2px;
@@ -826,8 +831,8 @@
         }
         .merch-cta {
             flex-shrink: 0;
-            background: #e8c76a;
-            color: #1a1a2e;
+            background: var(--gold);
+            color: var(--green-dark);
             font-size: 13px;
             font-weight: 800;
             padding: 10px 22px;
@@ -837,7 +842,7 @@
             transition: background 0.15s;
         }
         .merch-banner:hover .merch-cta {
-            background: #f0d47a;
+            background: #d4ad2e;
         }
         @media (max-width: 600px) {
             .merch-banner {
@@ -967,7 +972,7 @@
                 </div>
 
                 <a href="merchandise.html" class="merch-banner">
-                    <div class="merch-icon">&#127790;</div>
+                    <div class="merch-icon"><img src="images/logo-nav.svg" alt="Pioneer"></div>
                     <div class="merch-text">
                         <div class="merch-tag">New</div>
                         <div class="merch-title">Pioneer Merchandise</div>
