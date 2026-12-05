@@ -279,6 +279,30 @@
     </div>
     <div id="custList" style="padding:8px 24px 24px;"></div>
 
+    <!-- Customer Messages -->
+    <div style="padding:0 24px 8px;border-top:1px solid var(--border);margin-top:8px;padding-top:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <h2 style="font-size:15px;color:var(--accent);">Customer Messages <span style="color:var(--text-dim);font-weight:400;">— Inbox</span> <span id="msgUnreadBadge" style="display:none;background:var(--red);color:#fff;font-size:11px;font-weight:700;padding:2px 8px;border-radius:10px;margin-left:6px;vertical-align:middle;"></span></h2>
+        </div>
+    </div>
+    <div id="adminMsgList" style="padding:0 24px 24px;">
+        <div style="color:var(--text-dim);font-size:13px;">Loading messages...</div>
+    </div>
+
+    <!-- Admin Reply Modal -->
+    <div class="modal-overlay" id="replyModalOverlay" onclick="if(event.target===this)closeReplyModal()">
+        <div class="modal" style="max-width:500px;">
+            <h2>Reply to <span id="replyTo"></span></h2>
+            <div class="modal-sub" id="replyContext"></div>
+            <label>Your Message</label>
+            <textarea id="replyText" rows="4" placeholder="Type your reply..."></textarea>
+            <div class="modal-btns">
+                <button class="btn-cancel" onclick="closeReplyModal()">Cancel</button>
+                <button class="btn-save" onclick="sendAdminReply()">Send Reply</button>
+            </div>
+        </div>
+    </div>
+
     <div style="padding:0 24px 8px;border-top:1px solid var(--border);margin-top:8px;padding-top:20px;">
         <h2 style="font-size:15px;color:var(--accent);">Pioneer Days Appointments</h2>
     </div>
@@ -406,6 +430,7 @@ var AT_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent
 var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
 
 var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
+var AT_MSG_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Messages');
 
 // === Customer Card Management ===
 function generateToken() {
@@ -648,6 +673,141 @@ function renderRsvps() {
     });
 }
 
+// === Customer Messages ===
+var adminMsgs = [];
+
+function loadAdminMessages() {
+    fetch(AT_MSG_URL + '?sort%5B0%5D%5Bfield%5D=CreatedAt&sort%5B0%5D%5Bdirection%5D=desc&pageSize=100', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        adminMsgs = data.records || [];
+        renderAdminMessages();
+    }).catch(function() {
+        document.getElementById('adminMsgList').innerHTML = '<div style="color:var(--text-dim);font-size:13px;">Unable to load messages.</div>';
+    });
+}
+
+function renderAdminMessages() {
+    var el = document.getElementById('adminMsgList');
+    if (adminMsgs.length === 0) {
+        el.innerHTML = '<div style="color:var(--text-dim);font-size:13px;font-style:italic;">No messages yet. Messages will appear here when customers send them.</div>';
+        document.getElementById('msgUnreadBadge').style.display = 'none';
+        return;
+    }
+
+    var grouped = {};
+    adminMsgs.forEach(function(r) {
+        var cid = r.fields.CustomerRecordId || 'unknown';
+        if (!grouped[cid]) grouped[cid] = { name: r.fields.Customer || 'Unknown', msgs: [], unread: 0 };
+        grouped[cid].msgs.push(r);
+        var isFromCust = r.fields.From !== 'Kyle McConnell' && r.fields.From !== 'admin';
+        if (isFromCust && !r.fields.ReadByAdmin) grouped[cid].unread++;
+    });
+
+    var totalUnread = 0;
+    var html = '';
+    Object.keys(grouped).forEach(function(cid) {
+        var g = grouped[cid];
+        totalUnread += g.unread;
+        var latest = g.msgs[0].fields;
+        var isAdmin = latest.From === 'Kyle McConnell' || latest.From === 'admin';
+        var dateStr = '';
+        if (latest.CreatedAt) {
+            try { var d = new Date(latest.CreatedAt); dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch(e) {}
+        }
+
+        html += '<div style="background:var(--surface);border:1px solid ' + (g.unread > 0 ? 'var(--accent)' : 'var(--border)') + ';border-radius:8px;padding:14px 16px;margin-bottom:8px;cursor:pointer;" onclick="toggleMsgThread(\'' + cid + '\')">';
+        html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:8px;">';
+        html += '<div><strong style="color:var(--text);font-size:14px;">' + escHtml(g.name) + '</strong>';
+        if (g.unread > 0) html += ' <span style="background:var(--red);color:#fff;font-size:10px;font-weight:700;padding:1px 6px;border-radius:10px;">' + g.unread + ' new</span>';
+        html += '<div style="font-size:12px;color:var(--text-dim);margin-top:2px;">' + (isAdmin ? 'You: ' : '') + escHtml((latest.Message || '').substring(0, 80)) + (latest.Message && latest.Message.length > 80 ? '...' : '') + '</div>';
+        html += '</div>';
+        html += '<div style="text-align:right;flex-shrink:0;">';
+        html += '<div style="font-size:11px;color:var(--text-dim);font-family:var(--font-mono);">' + dateStr + '</div>';
+        html += '<button onclick="event.stopPropagation();openReplyModal(\'' + cid + '\',\'' + escHtml(g.name).replace(/'/g, "\\'") + '\')" style="margin-top:4px;padding:4px 12px;font-size:11px;border:1px solid var(--green);background:rgba(63,185,80,0.1);color:var(--green);border-radius:4px;cursor:pointer;font-weight:600;font-family:var(--font-ui);">Reply</button>';
+        html += '</div></div>';
+
+        // Thread (collapsed by default)
+        html += '<div id="msgThread_' + cid + '" style="display:none;margin-top:12px;border-top:1px solid var(--border);padding-top:10px;max-height:300px;overflow-y:auto;">';
+        g.msgs.forEach(function(r) {
+            var mf = r.fields;
+            var mIsAdmin = mf.From === 'Kyle McConnell' || mf.From === 'admin';
+            var mDate = '';
+            if (mf.CreatedAt) { try { var md = new Date(mf.CreatedAt); mDate = md.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' ' + md.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }); } catch(e) {} }
+            html += '<div style="margin-bottom:8px;padding:8px 12px;border-radius:8px;max-width:85%;font-size:13px;' + (mIsAdmin ? 'background:rgba(45,106,30,0.2);border:1px solid rgba(63,185,80,0.2);margin-right:auto;' : 'background:rgba(88,166,255,0.1);border:1px solid rgba(88,166,255,0.15);margin-left:auto;') + '">';
+            html += '<div style="font-size:10px;font-weight:600;color:' + (mIsAdmin ? 'var(--green)' : 'var(--accent)') + ';margin-bottom:2px;">' + escHtml(mf.From || '') + '</div>';
+            html += '<div style="white-space:pre-wrap;line-height:1.5;">' + escHtml(mf.Message || '') + '</div>';
+            html += '<div style="font-size:10px;color:var(--text-dim);margin-top:3px;">' + mDate + '</div>';
+            html += '</div>';
+        });
+        html += '</div>';
+        html += '</div>';
+    });
+    el.innerHTML = html;
+
+    var badge = document.getElementById('msgUnreadBadge');
+    if (totalUnread > 0) {
+        badge.textContent = totalUnread + ' unread';
+        badge.style.display = 'inline';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function toggleMsgThread(cid) {
+    var el = document.getElementById('msgThread_' + cid);
+    if (!el) return;
+    var showing = el.style.display !== 'none';
+    el.style.display = showing ? 'none' : 'block';
+    if (!showing) {
+        // Mark messages as read by admin
+        var toMark = adminMsgs.filter(function(r) {
+            return r.fields.CustomerRecordId === cid && !r.fields.ReadByAdmin && r.fields.From !== 'Kyle McConnell' && r.fields.From !== 'admin';
+        });
+        if (toMark.length > 0) {
+            for (var i = 0; i < toMark.length; i += 10) {
+                var batch = toMark.slice(i, i + 10);
+                var records = batch.map(function(r) { return { id: r.id, fields: { ReadByAdmin: true } }; });
+                fetch(AT_MSG_URL, { method: 'PATCH', headers: AT_HEADERS, body: JSON.stringify({ records: records }) }).catch(function() {});
+            }
+            setTimeout(loadAdminMessages, 500);
+        }
+    }
+}
+
+var replyToCid = '';
+function openReplyModal(cid, name) {
+    replyToCid = cid;
+    document.getElementById('replyTo').textContent = name;
+    document.getElementById('replyContext').textContent = 'Send a message to ' + name;
+    document.getElementById('replyText').value = '';
+    document.getElementById('replyModalOverlay').classList.add('active');
+}
+function closeReplyModal() {
+    document.getElementById('replyModalOverlay').classList.remove('active');
+    replyToCid = '';
+}
+
+function sendAdminReply() {
+    var text = document.getElementById('replyText').value.trim();
+    if (!text || !replyToCid) return;
+    var custName = document.getElementById('replyTo').textContent;
+    fetch(AT_MSG_URL, {
+        method: 'POST', headers: AT_HEADERS,
+        body: JSON.stringify({ records: [{ fields: {
+            Customer: custName,
+            CustomerRecordId: replyToCid,
+            From: 'Kyle McConnell',
+            Message: text,
+            CreatedAt: new Date().toISOString(),
+            ReadByAdmin: true,
+            ReadByCustomer: false
+        }}]})
+    })
+    .then(function() { closeReplyModal(); loadAdminMessages(); })
+    .catch(function() { alert('Failed to send. Try again.'); });
+}
+
 // === Pioneer Days Appointments ===
 var ALL_TIMES = ['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM','1:00 PM','2:00 PM','3:00 PM','4:00 PM'];
 var AM_TIMES = ['8:00 AM','9:00 AM','10:00 AM','11:00 AM','12:00 PM'];
@@ -689,6 +849,7 @@ function showDashboard() {
     renderRsvps();
     renderCustomers();
     renderLogins();
+    loadAdminMessages();
     renderCalendar();
     renderPlaybook();
 }

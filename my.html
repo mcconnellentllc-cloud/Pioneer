@@ -429,6 +429,68 @@
         .pm-option-tags { font-size: 11px; color: var(--accent); margin-top: 2px; }
         .cart-item-options { font-size: 11px; color: var(--accent); margin-top: 2px; }
 
+        /* Quick Links Hub */
+        .quick-links {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px; margin-bottom: 24px;
+        }
+        .ql-card {
+            display: flex; align-items: center; gap: 10px;
+            padding: 14px 16px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; text-decoration: none; color: var(--text);
+            font-family: var(--font-ui); font-size: 13px; font-weight: 600;
+            cursor: pointer; transition: all 0.15s;
+        }
+        .ql-card:hover { border-color: var(--accent); color: var(--text-bright); background: var(--surface-raised); }
+        .ql-icon {
+            width: 36px; height: 36px; border-radius: 8px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 15px; font-weight: 700; flex-shrink: 0;
+        }
+        .ql-icon.ql-dash { background: rgba(88,166,255,0.15); color: var(--accent); }
+        .ql-icon.ql-pioneer { background: rgba(45,106,30,0.3); color: var(--green); }
+        .ql-icon.ql-granular { background: rgba(210,153,34,0.15); color: var(--gold); }
+        .ql-icon.ql-shop { background: rgba(63,185,80,0.15); color: var(--green); }
+
+        /* Messages */
+        .msg-thread { max-height: 500px; overflow-y: auto; padding: 8px 0; }
+        .msg-bubble {
+            max-width: 80%; padding: 12px 16px; border-radius: 12px;
+            margin-bottom: 10px; font-size: 14px; line-height: 1.5; word-wrap: break-word;
+        }
+        .msg-bubble.from-admin {
+            background: rgba(45,106,30,0.2); border: 1px solid rgba(63,185,80,0.2);
+            margin-right: auto; border-bottom-left-radius: 4px;
+        }
+        .msg-bubble.from-customer {
+            background: rgba(88,166,255,0.1); border: 1px solid rgba(88,166,255,0.15);
+            margin-left: auto; border-bottom-right-radius: 4px;
+        }
+        .msg-from { font-size: 11px; font-weight: 600; margin-bottom: 2px; }
+        .msg-from.admin-name { color: var(--green); }
+        .msg-from.cust-name { color: var(--accent); }
+        .msg-time { font-size: 10px; color: var(--text-dim); margin-top: 4px; }
+        .msg-text { white-space: pre-wrap; }
+        .msg-compose {
+            display: flex; gap: 8px; padding-top: 12px;
+            border-top: 1px solid var(--border); margin-top: 12px;
+        }
+        .msg-input {
+            flex: 1; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 8px; color: var(--text-bright); font-family: var(--font-ui);
+            font-size: 14px; resize: vertical; min-height: 42px; max-height: 120px;
+        }
+        .msg-input:focus { outline: none; border-color: var(--accent); }
+        .msg-send-btn {
+            padding: 10px 20px; background: var(--pioneer-green); color: #fff;
+            border: none; border-radius: 8px; font-weight: 700; font-size: 13px;
+            cursor: pointer; font-family: var(--font-ui); align-self: flex-end;
+        }
+        .msg-send-btn:hover { background: #38821f; }
+        .msg-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .msg-empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
+
         @media (max-width: 600px) {
             .login-box { padding: 24px 20px; }
             .fund-hero { flex-direction: column; text-align: center; }
@@ -478,6 +540,26 @@
             </div>
         </div>
 
+        <!-- Quick Links Hub -->
+        <div class="quick-links">
+            <a href="members.html" class="ql-card">
+                <div class="ql-icon ql-dash">D</div>
+                <div>Dashboard</div>
+            </a>
+            <a href="https://www.pioneer.com/landing" target="_blank" rel="noopener" class="ql-card">
+                <div class="ql-icon ql-pioneer">P</div>
+                <div>Pioneer Invoices</div>
+            </a>
+            <a href="https://app.granular.ag" target="_blank" rel="noopener" class="ql-card">
+                <div class="ql-icon ql-granular">G</div>
+                <div>Granular</div>
+            </a>
+            <button class="ql-card" onclick="switchTab('shop')" style="border:0;text-align:left">
+                <div class="ql-icon ql-shop">S</div>
+                <div>Order Gear</div>
+            </button>
+        </div>
+
         <!-- Fund Balance Hero -->
         <div class="section">
             <div class="fund-hero">
@@ -504,8 +586,9 @@
         <!-- Tabs -->
         <div class="tab-bar">
             <button class="tab-btn active" data-tab="shop" onclick="switchTab('shop')">Shop</button>
-            <button class="tab-btn" data-tab="orders" onclick="switchTab('orders')">My Orders <span class="tab-badge" id="orderBadge" style="display:none">0</span></button>
-            <button class="tab-btn" data-tab="seed" onclick="switchTab('seed')">Seed Orders</button>
+            <button class="tab-btn" data-tab="orders" onclick="switchTab('orders')">Orders <span class="tab-badge" id="orderBadge" style="display:none">0</span></button>
+            <button class="tab-btn" data-tab="messages" onclick="switchTab('messages')">Messages <span class="tab-badge" id="msgBadge" style="display:none">0</span></button>
+            <button class="tab-btn" data-tab="seed" onclick="switchTab('seed')">Seed</button>
             <button class="tab-btn" data-tab="info" onclick="switchTab('info')">Info</button>
         </div>
 
@@ -531,6 +614,18 @@
             <div id="orderConfirm" style="display:none"></div>
             <div id="ordersList">
                 <div class="empty-state"><p>No orders yet. Shop merchandise and check out to place your first order.</p></div>
+            </div>
+        </div>
+
+        <!-- Tab: Messages -->
+        <div class="tab-content" id="tab-messages">
+            <div class="section-title">Messages <span>— Communicate with Kyle</span></div>
+            <div class="msg-thread" id="msgThread">
+                <div class="msg-empty">Loading messages...</div>
+            </div>
+            <div class="msg-compose">
+                <textarea class="msg-input" id="msgInput" placeholder="Type a message to Kyle..." rows="1" onkeydown="if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();sendMessage()}"></textarea>
+                <button class="msg-send-btn" id="msgSendBtn" onclick="sendMessage()">Send</button>
             </div>
         </div>
 
@@ -601,10 +696,12 @@ var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c
 var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
 var AT_MERCH_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
 var AT_ORDER_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Orders');
+var AT_MSG_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Messages');
 var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
 
 var currentCustomer = null;
 var allMerch = [];
+var allMessages = [];
 var cart = [];
 var activeSource = 'all';
 var activeCat = 'all';
@@ -735,6 +832,7 @@ function loadCustomer(record) {
 
     loadMerchandise();
     loadOrders();
+    loadMessages();
 }
 
 // === Tabs ===
@@ -1209,6 +1307,102 @@ function loadOrders() {
         });
         document.getElementById('ordersList').innerHTML = html;
     }).catch(function() {});
+}
+
+// === Messages ===
+function loadMessages() {
+    if (!currentCustomer) return;
+    var filter = encodeURIComponent("{CustomerRecordId}='" + currentCustomer.id + "'");
+    fetch(AT_MSG_URL + '?filterByFormula=' + filter + '&sort%5B0%5D%5Bfield%5D=CreatedAt&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        allMessages = data.records || [];
+        renderMessages();
+        markMessagesRead();
+    }).catch(function() {
+        document.getElementById('msgThread').innerHTML = '<div class="msg-empty">Unable to load messages.</div>';
+    });
+}
+
+function renderMessages() {
+    var el = document.getElementById('msgThread');
+    if (allMessages.length === 0) {
+        el.innerHTML = '<div class="msg-empty">No messages yet. Send Kyle a message below.</div>';
+        document.getElementById('msgBadge').style.display = 'none';
+        return;
+    }
+
+    var unread = 0;
+    var html = '';
+    allMessages.forEach(function(r) {
+        var f = r.fields;
+        var isAdmin = f.From === 'Kyle McConnell' || f.From === 'admin';
+        var bubbleClass = isAdmin ? 'from-admin' : 'from-customer';
+        var nameClass = isAdmin ? 'admin-name' : 'cust-name';
+        if (isAdmin && !f.ReadByCustomer) unread++;
+
+        var dateStr = '';
+        if (f.CreatedAt) {
+            try {
+                var d = new Date(f.CreatedAt);
+                dateStr = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) + ' at ' + d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });
+            } catch(e) { dateStr = f.CreatedAt; }
+        }
+
+        html += '<div class="msg-bubble ' + bubbleClass + '">';
+        html += '<div class="msg-from ' + nameClass + '">' + escHtml(f.From || 'Unknown') + '</div>';
+        html += '<div class="msg-text">' + escHtml(f.Message || '') + '</div>';
+        html += '<div class="msg-time">' + dateStr + '</div>';
+        html += '</div>';
+    });
+    el.innerHTML = html;
+    el.scrollTop = el.scrollHeight;
+
+    var badge = document.getElementById('msgBadge');
+    if (unread > 0) {
+        badge.textContent = unread;
+        badge.style.display = 'inline-block';
+    } else {
+        badge.style.display = 'none';
+    }
+}
+
+function markMessagesRead() {
+    var toMark = allMessages.filter(function(r) {
+        var f = r.fields;
+        return (f.From === 'Kyle McConnell' || f.From === 'admin') && !f.ReadByCustomer;
+    });
+    if (toMark.length === 0) return;
+    for (var i = 0; i < toMark.length; i += 10) {
+        var batch = toMark.slice(i, i + 10);
+        var records = batch.map(function(r) { return { id: r.id, fields: { ReadByCustomer: true } }; });
+        fetch(AT_MSG_URL, { method: 'PATCH', headers: AT_HEADERS, body: JSON.stringify({ records: records }) }).catch(function() {});
+    }
+}
+
+function sendMessage() {
+    var input = document.getElementById('msgInput');
+    var text = input.value.trim();
+    if (!text || !currentCustomer) return;
+
+    var btn = document.getElementById('msgSendBtn');
+    btn.disabled = true; btn.textContent = 'Sending...';
+
+    fetch(AT_MSG_URL, {
+        method: 'POST', headers: AT_HEADERS,
+        body: JSON.stringify({ records: [{ fields: {
+            Customer: currentCustomer.fields.Name || '',
+            CustomerRecordId: currentCustomer.id,
+            From: currentCustomer.fields.Name || 'Customer',
+            Message: text,
+            CreatedAt: new Date().toISOString(),
+            ReadByAdmin: false,
+            ReadByCustomer: true
+        }}]})
+    })
+    .then(function(res) { return res.json(); })
+    .then(function() { input.value = ''; btn.disabled = false; btn.textContent = 'Send'; loadMessages(); })
+    .catch(function() { btn.disabled = false; btn.textContent = 'Send'; });
 }
 
 // === Init ===
