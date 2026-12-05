@@ -265,6 +265,20 @@
     </div>
     <div id="loginList" style="padding:0 24px 24px;"></div>
 
+    <!-- Customer Cards Management -->
+    <div style="padding:0 24px 8px;border-top:1px solid var(--border);margin-top:8px;padding-top:20px;">
+        <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">
+            <h2 style="font-size:15px;color:var(--accent);">Customer Cards <span style="color:var(--text-dim);font-weight:400;">— Pioneer Account Management</span></h2>
+            <button onclick="openCustModal()" style="padding:6px 14px;font-size:12px;border-radius:4px;cursor:pointer;font-weight:600;border:1px solid var(--green);background:rgba(63,185,80,0.1);color:var(--green);font-family:var(--font-ui);">+ Add Customer</button>
+        </div>
+    </div>
+    <div class="stats-row" style="padding:12px 24px 0;">
+        <div class="stat-box" style="border-color:var(--accent);"><div class="num" style="color:var(--accent);" id="custCount">0</div><div class="lbl">Customers</div></div>
+        <div class="stat-box" style="border-color:var(--green);"><div class="num" style="color:var(--green);" id="custFundTotal">$0</div><div class="lbl">Total Fund Bal.</div></div>
+        <div class="stat-box" style="border-color:var(--gold);"><div class="num" style="color:var(--gold);" id="custActiveCount">0</div><div class="lbl">Active Cards</div></div>
+    </div>
+    <div id="custList" style="padding:8px 24px 24px;"></div>
+
     <div style="padding:0 24px 8px;border-top:1px solid var(--border);margin-top:8px;padding-top:20px;">
         <h2 style="font-size:15px;color:var(--accent);">Pioneer Days Appointments</h2>
     </div>
@@ -338,6 +352,33 @@
     </div>
 </div>
 
+<!-- Add Customer Modal -->
+<div class="modal-overlay" id="custModal">
+    <div class="modal">
+        <h2 id="custModalTitle">Add Customer</h2>
+        <p class="modal-sub">Pioneer card account</p>
+        <input type="hidden" id="custEditId" value="">
+        <label>Name *</label>
+        <input type="text" id="custNameIn" required>
+        <label>Email *</label>
+        <input type="email" id="custEmailIn" required>
+        <label>Farm / Operation</label>
+        <input type="text" id="custFarmIn" placeholder="e.g. McConnell Farms">
+        <label>Password</label>
+        <input type="text" id="custPwIn" placeholder="Set login password">
+        <label>Fund Balance ($)</label>
+        <input type="number" id="custBalIn" value="0" step="0.01" min="0">
+        <label>Notes for Customer</label>
+        <textarea id="custNotesIn" placeholder="Recommendations, hybrid notes, etc."></textarea>
+        <label>Seed Orders (JSON)</label>
+        <textarea id="custSeedIn" placeholder='[{"product":"P1122AML","units":200,"status":"Ordered"}]' style="font-family:var(--font-mono);font-size:11px;"></textarea>
+        <div class="modal-btns">
+            <button class="btn-cancel" onclick="closeCustModal()">Cancel</button>
+            <button class="btn-save" onclick="saveCust()">Save</button>
+        </div>
+    </div>
+</div>
+
 <!-- Add Booking Modal -->
 <div class="modal-overlay" id="addModal">
     <div class="modal">
@@ -363,6 +404,167 @@ var AT_TABLE = 'RSVPs';
 var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
 var AT_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent(AT_TABLE);
 var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
+
+var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
+
+// === Customer Card Management ===
+function generateToken() {
+    var chars = 'abcdefghijklmnopqrstuvwxyz0123456789';
+    var t = '';
+    for (var i = 0; i < 24; i++) t += chars.charAt(Math.floor(Math.random() * chars.length));
+    return t;
+}
+
+function openCustModal(editRecord) {
+    document.getElementById('custEditId').value = '';
+    document.getElementById('custModalTitle').textContent = 'Add Customer';
+    document.getElementById('custNameIn').value = '';
+    document.getElementById('custEmailIn').value = '';
+    document.getElementById('custFarmIn').value = '';
+    document.getElementById('custPwIn').value = '';
+    document.getElementById('custBalIn').value = '0';
+    document.getElementById('custNotesIn').value = '';
+    document.getElementById('custSeedIn').value = '';
+
+    if (editRecord) {
+        var f = editRecord.fields;
+        document.getElementById('custEditId').value = editRecord.id;
+        document.getElementById('custModalTitle').textContent = 'Edit Customer';
+        document.getElementById('custNameIn').value = f.Name || '';
+        document.getElementById('custEmailIn').value = f.Email || '';
+        document.getElementById('custFarmIn').value = f.Farm || '';
+        document.getElementById('custPwIn').value = f.Password || '';
+        document.getElementById('custBalIn').value = f.FundBalance || 0;
+        document.getElementById('custNotesIn').value = f.Notes || '';
+        document.getElementById('custSeedIn').value = f.SeedOrders || '';
+    }
+
+    document.getElementById('custModal').classList.add('active');
+    document.getElementById('custNameIn').focus();
+}
+function closeCustModal() {
+    document.getElementById('custModal').classList.remove('active');
+}
+
+function saveCust() {
+    var name = document.getElementById('custNameIn').value.trim();
+    var email = document.getElementById('custEmailIn').value.trim();
+    if (!name || !email) { document.getElementById('custNameIn').focus(); return; }
+
+    var editId = document.getElementById('custEditId').value;
+    var fields = {
+        'Name': name,
+        'Email': email,
+        'Farm': document.getElementById('custFarmIn').value.trim(),
+        'Password': document.getElementById('custPwIn').value,
+        'FundBalance': parseFloat(document.getElementById('custBalIn').value) || 0,
+        'Notes': document.getElementById('custNotesIn').value.trim(),
+        'SeedOrders': document.getElementById('custSeedIn').value.trim()
+    };
+
+    if (editId) {
+        fetch(AT_CUST_URL + '/' + editId, {
+            method: 'PATCH',
+            headers: AT_HEADERS,
+            body: JSON.stringify({ fields: fields })
+        })
+        .then(function(res) { if (!res.ok) throw new Error('Failed'); closeCustModal(); renderCustomers(); })
+        .catch(function() { alert('Error saving. Try again.'); });
+    } else {
+        fields['Token'] = generateToken();
+        fields['Status'] = 'Active';
+        fetch(AT_CUST_URL, {
+            method: 'POST',
+            headers: AT_HEADERS,
+            body: JSON.stringify({ records: [{ fields: fields }] })
+        })
+        .then(function(res) { if (!res.ok) throw new Error('Failed'); closeCustModal(); renderCustomers(); })
+        .catch(function() { alert('Error saving. Try again.'); });
+    }
+}
+
+function removeCust(recordId) {
+    if (!confirm('Remove this customer card?')) return;
+    fetch(AT_CUST_URL + '/' + recordId, { method: 'DELETE', headers: AT_HEADERS })
+    .then(function() { renderCustomers(); })
+    .catch(function() { alert('Error removing.'); });
+}
+
+function copyMagicLink(token) {
+    var link = 'https://youraginfo.com/my.html?k=' + token;
+    if (navigator.clipboard) {
+        navigator.clipboard.writeText(link).then(function() {
+            alert('Magic link copied!\n\n' + link);
+        });
+    } else {
+        prompt('Copy this magic link:', link);
+    }
+}
+
+function sendMagicLink(email, name, token) {
+    var link = 'https://youraginfo.com/my.html?k=' + token;
+    var subject = 'Your Pioneer Card — McConnell Enterprises';
+    var body = 'Hey ' + name + ',\n\n';
+    body += 'Here is your personal Pioneer Card link:\n\n';
+    body += link + '\n\n';
+    body += 'This is your one-stop resource for fund balance, merchandise, seed info, and more.\n\n';
+    body += 'Kyle McConnell\nMcConnell Enterprises\n970-571-1015';
+    window.location.href = 'mailto:' + encodeURIComponent(email) + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
+}
+
+var allCustomers = [];
+
+function renderCustomers() {
+    var list = document.getElementById('custList');
+    list.innerHTML = '<p style="color:var(--text-dim);font-size:13px;">Loading customers...</p>';
+
+    fetch(AT_CUST_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        allCustomers = data.records || [];
+        var totalFund = 0;
+        var active = 0;
+
+        if (allCustomers.length === 0) {
+            list.innerHTML = '<p style="color:var(--text-dim);font-size:13px;font-style:italic;">No customer cards yet. Add your first customer above.</p>';
+        } else {
+            var html = '<table style="width:100%;border-collapse:collapse;font-size:13px;">';
+            html += '<tr style="border-bottom:1px solid var(--border);">';
+            html += '<th style="text-align:left;padding:8px 10px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:1px;">Name</th>';
+            html += '<th style="text-align:left;padding:8px 10px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:1px;">Farm</th>';
+            html += '<th style="text-align:right;padding:8px 10px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:1px;">Fund Bal.</th>';
+            html += '<th style="text-align:center;padding:8px 10px;color:var(--text-dim);font-size:11px;text-transform:uppercase;letter-spacing:1px;">Actions</th>';
+            html += '</tr>';
+
+            allCustomers.forEach(function(r) {
+                var f = r.fields;
+                var bal = parseFloat(f.FundBalance) || 0;
+                totalFund += bal;
+                if (f.Status === 'Active') active++;
+
+                html += '<tr style="border-bottom:1px solid var(--border);">';
+                html += '<td style="padding:8px 10px;font-weight:600;">' + escHtml(f.Name || '') + '<div style="font-size:11px;color:var(--text-dim);font-weight:400;">' + escHtml(f.Email || '') + '</div></td>';
+                html += '<td style="padding:8px 10px;color:var(--text-dim);">' + escHtml(f.Farm || '—') + '</td>';
+                html += '<td style="padding:8px 10px;text-align:right;font-family:var(--font-mono);color:var(--green);font-weight:600;">$' + bal.toLocaleString('en-US', {minimumFractionDigits:2}) + '</td>';
+                html += '<td style="padding:8px 10px;text-align:center;white-space:nowrap;">';
+                html += '<button onclick=\'openCustModal(allCustomers.find(function(c){return c.id==="' + r.id + '"}))\' style="padding:3px 8px;font-size:11px;border:1px solid var(--border);background:var(--surface);color:var(--accent);border-radius:3px;cursor:pointer;font-family:var(--font-ui);margin:0 2px;" title="Edit">Edit</button>';
+                html += '<button onclick="copyMagicLink(\'' + escHtml(f.Token || '') + '\')" style="padding:3px 8px;font-size:11px;border:1px solid var(--border);background:var(--surface);color:var(--gold);border-radius:3px;cursor:pointer;font-family:var(--font-ui);margin:0 2px;" title="Copy magic link">Link</button>';
+                html += '<button onclick="sendMagicLink(\'' + escHtml(f.Email || '') + '\',\'' + escHtml(f.Name || '') + '\',\'' + escHtml(f.Token || '') + '\')" style="padding:3px 8px;font-size:11px;border:1px solid var(--border);background:var(--surface);color:var(--green);border-radius:3px;cursor:pointer;font-family:var(--font-ui);margin:0 2px;" title="Email magic link">Send</button>';
+                html += '<button onclick="removeCust(\'' + r.id + '\')" class="slot-remove" title="Remove">&times;</button>';
+                html += '</td></tr>';
+            });
+            html += '</table>';
+            list.innerHTML = html;
+        }
+
+        document.getElementById('custCount').textContent = allCustomers.length;
+        document.getElementById('custFundTotal').textContent = '$' + Math.round(totalFund).toLocaleString();
+        document.getElementById('custActiveCount').textContent = active;
+    })
+    .catch(function() {
+        list.innerHTML = '<p style="color:var(--red);font-size:13px;">Error loading customers. Check connection.</p>';
+    });
+}
 
 // === Post-Harvest RSVP Management ===
 function openRsvpModal() {
@@ -484,6 +686,7 @@ function showDashboard() {
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('dashboard').style.display = 'block';
     renderRsvps();
+    renderCustomers();
     renderLogins();
     renderCalendar();
     renderPlaybook();

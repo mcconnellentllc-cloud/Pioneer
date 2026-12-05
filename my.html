@@ -1,0 +1,558 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>My Pioneer Card | YourAgInfo</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d1117;
+            --surface: #161b22;
+            --surface-raised: #1c2128;
+            --border: #30363d;
+            --text: #c9d1d9;
+            --text-dim: #8b949e;
+            --text-bright: #f0f6fc;
+            --accent: #58a6ff;
+            --green: #3fb950;
+            --red: #f85149;
+            --gold: #d29922;
+            --pioneer-green: #2d6a1e;
+            --font-ui: 'IBM Plex Sans', -apple-system, sans-serif;
+            --font-mono: 'IBM Plex Mono', monospace;
+        }
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body { background: var(--bg); color: var(--text); font-family: var(--font-ui); line-height: 1.5; min-height: 100vh; }
+
+        /* Login */
+        .login-wrap {
+            display: flex; align-items: center; justify-content: center;
+            min-height: 100vh; padding: 20px;
+        }
+        .login-box {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 12px; padding: 40px; max-width: 400px; width: 100%; text-align: center;
+        }
+        .login-logo {
+            width: 60px; height: 60px; margin: 0 auto 16px;
+            background: var(--pioneer-green); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 24px; font-weight: 700; color: #fff;
+        }
+        .login-box h1 { font-size: 20px; font-weight: 600; margin-bottom: 4px; color: var(--text-bright); }
+        .login-box .sub { font-size: 13px; color: var(--text-dim); margin-bottom: 24px; }
+        .login-box label { display: block; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .login-box input {
+            width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text-bright); font-family: var(--font-ui); font-size: 14px;
+            margin-bottom: 16px;
+        }
+        .login-box input:focus { outline: none; border-color: var(--accent); }
+        .login-box button {
+            width: 100%; padding: 12px; background: var(--pioneer-green); color: #fff;
+            border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer;
+            font-family: var(--font-ui);
+        }
+        .login-box button:hover { opacity: 0.9; }
+        .login-error { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
+        .login-loading { color: var(--text-dim); font-size: 13px; margin-top: 8px; display: none; }
+
+        /* Card Layout */
+        .card-wrap {
+            max-width: 900px; margin: 0 auto; padding: 20px 16px 60px;
+        }
+        .card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;
+            flex-wrap: wrap; gap: 12px;
+        }
+        .card-header h1 { font-size: 18px; font-weight: 600; color: var(--text-bright); }
+        .card-header h1 span { color: var(--accent); }
+        .card-header .farm { font-size: 13px; color: var(--text-dim); }
+        .card-actions { display: flex; gap: 8px; align-items: center; }
+        .card-actions a, .card-actions button {
+            padding: 6px 14px; font-size: 12px; border-radius: 4px; cursor: pointer;
+            font-weight: 600; border: 1px solid var(--border); background: var(--surface);
+            color: var(--text); font-family: var(--font-ui); text-decoration: none;
+        }
+        .card-actions a:hover, .card-actions button:hover { background: var(--surface-raised); }
+
+        /* Sections */
+        .section { margin-bottom: 28px; }
+        .section-title {
+            font-size: 14px; font-weight: 600; color: var(--accent);
+            margin-bottom: 12px; padding-bottom: 6px;
+            border-bottom: 1px solid rgba(88,166,255,0.15);
+        }
+        .section-title span { color: var(--text-dim); font-weight: 400; }
+
+        /* Fund Balance */
+        .fund-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; padding: 24px; text-align: center;
+        }
+        .fund-balance {
+            font-size: 42px; font-weight: 700; color: var(--green);
+            font-family: var(--font-mono); line-height: 1.1;
+        }
+        .fund-label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+        .fund-note { font-size: 13px; color: var(--text-dim); margin-top: 12px; font-style: italic; }
+        .fund-history { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .fund-history table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .fund-history th { text-align: left; color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px; }
+        .fund-history td { padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; }
+        .fund-history tr { border-bottom: 1px solid rgba(48,54,61,0.5); }
+
+        /* Stats Row */
+        .stats-row {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
+            gap: 10px; margin-bottom: 20px;
+        }
+        .stat-box {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px; text-align: center;
+        }
+        .stat-box .num { font-size: 28px; font-weight: 700; font-family: var(--font-mono); line-height: 1.1; }
+        .stat-box .lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+
+        /* Merchandise Grid */
+        .merch-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
+            gap: 12px;
+        }
+        .merch-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden; transition: border-color 0.15s;
+        }
+        .merch-card:hover { border-color: var(--accent); }
+        .merch-img {
+            width: 100%; aspect-ratio: 1; background: var(--surface-raised);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-dim); font-size: 12px; overflow: hidden;
+        }
+        .merch-img img { width: 100%; height: 100%; object-fit: cover; }
+        .merch-info { padding: 10px; }
+        .merch-name { font-size: 13px; font-weight: 500; color: var(--text-bright); line-height: 1.3; }
+        .merch-price { font-size: 12px; color: var(--green); font-family: var(--font-mono); margin-top: 4px; }
+        .merch-source { font-size: 10px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .merch-category-bar {
+            display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
+        }
+        .merch-cat-pill {
+            padding: 4px 12px; font-size: 11px; border-radius: 20px; cursor: pointer;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            font-family: var(--font-ui); font-weight: 500;
+        }
+        .merch-cat-pill.active { background: var(--pioneer-green); border-color: var(--pioneer-green); color: #fff; }
+
+        /* Notes */
+        .notes-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px;
+        }
+        .notes-card p { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
+        .notes-empty { color: var(--text-dim); font-style: italic; font-size: 13px; }
+
+        /* Seed Info */
+        .seed-table { width: 100%; border-collapse: collapse; font-size: 13px; }
+        .seed-table th {
+            text-align: left; padding: 8px 10px; color: var(--text-dim);
+            font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border);
+        }
+        .seed-table td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); }
+        .seed-table td:first-child { font-weight: 600; color: var(--text-bright); }
+
+        /* Contact */
+        .contact-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 20px; display: flex; gap: 16px; align-items: center;
+        }
+        .contact-avatar {
+            width: 50px; height: 50px; background: var(--pioneer-green); border-radius: 50%;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 20px; font-weight: 700; color: #fff; flex-shrink: 0;
+        }
+        .contact-info { font-size: 13px; }
+        .contact-info strong { color: var(--text-bright); font-size: 14px; }
+        .contact-info a { color: var(--accent); text-decoration: none; }
+        .contact-info a:hover { text-decoration: underline; }
+
+        /* Empty state */
+        .empty-state {
+            text-align: center; padding: 40px 20px; color: var(--text-dim);
+        }
+        .empty-state .icon { font-size: 32px; margin-bottom: 8px; opacity: 0.5; }
+        .empty-state p { font-size: 13px; }
+
+        @media (max-width: 600px) {
+            .login-box { padding: 24px 20px; }
+            .fund-balance { font-size: 32px; }
+            .card-header { flex-direction: column; align-items: flex-start; }
+            .merch-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+        }
+    </style>
+</head>
+<body>
+
+<!-- Login Section -->
+<div class="login-wrap" id="loginSection">
+    <div class="login-box">
+        <div class="login-logo">P</div>
+        <h1>My Pioneer Card</h1>
+        <p class="sub">Your personalized resource from McConnell Enterprises</p>
+        <form onsubmit="return handleLogin(event)">
+            <label for="loginEmail">Email</label>
+            <input type="email" id="loginEmail" placeholder="your@email.com" required>
+            <label for="loginPw">Password</label>
+            <input type="password" id="loginPw" placeholder="Enter password" required>
+            <button type="submit">Sign In</button>
+        </form>
+        <div class="login-error" id="loginErr">Invalid email or password.</div>
+        <div class="login-loading" id="loginLoad">Signing in...</div>
+    </div>
+</div>
+
+<!-- Customer Card -->
+<div id="customerCard" style="display:none">
+    <div class="card-wrap">
+        <div class="card-header">
+            <div>
+                <h1>Welcome, <span id="custName"></span></h1>
+                <div class="farm" id="custFarm"></div>
+            </div>
+            <div class="card-actions">
+                <a href="members.html">Member Dashboard</a>
+                <button onclick="handleLogout()">Sign Out</button>
+            </div>
+        </div>
+
+        <!-- Fund Balance -->
+        <div class="section">
+            <div class="section-title">Grow with M.E. Fund <span>— Your Pioneer Rewards Balance</span></div>
+            <div class="fund-card">
+                <div class="fund-balance" id="fundBal">$0.00</div>
+                <div class="fund-label">Available Balance</div>
+                <div class="fund-note" id="fundNote"></div>
+                <div class="fund-history" id="fundHistory" style="display:none">
+                    <table>
+                        <thead><tr><th>Season</th><th>Units</th><th>Earned</th></tr></thead>
+                        <tbody id="fundHistBody"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Merchandise -->
+        <div class="section">
+            <div class="section-title">Pioneer Merchandise <span>— Browse &amp; Order</span></div>
+            <div class="merch-category-bar" id="merchCategories"></div>
+            <div class="merch-grid" id="merchGrid">
+                <div class="empty-state" style="grid-column:1/-1">
+                    <div class="icon">&#9733;</div>
+                    <p>Merchandise catalog loading...<br>Check back soon for Pioneer gear.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notes from Kyle -->
+        <div class="section">
+            <div class="section-title">From Kyle <span>— Notes &amp; Recommendations</span></div>
+            <div class="notes-card" id="kyleNotes">
+                <p class="notes-empty">No notes yet.</p>
+            </div>
+        </div>
+
+        <!-- Seed Info -->
+        <div class="section" id="seedSection" style="display:none">
+            <div class="section-title">Your Seed <span>— Current Season</span></div>
+            <div style="overflow-x:auto">
+                <table class="seed-table">
+                    <thead><tr><th>Product</th><th>Units</th><th>Status</th><th>Notes</th></tr></thead>
+                    <tbody id="seedBody"></tbody>
+                </table>
+            </div>
+        </div>
+
+        <!-- Contact -->
+        <div class="section">
+            <div class="section-title">Your Pioneer Rep</div>
+            <div class="contact-card">
+                <div class="contact-avatar">KM</div>
+                <div class="contact-info">
+                    <strong>Kyle McConnell</strong><br>
+                    Pioneer Sales Representative &mdash; Haxtun, CO<br>
+                    <a href="tel:19705711015">970-571-1015</a> &middot;
+                    <a href="mailto:kyle.mcconnell@plantpioneer.com">kyle.mcconnell@plantpioneer.com</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+var AT_BASE = 'app1NuXlsl0KMFbxW';
+var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
+var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
+var AT_MERCH_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
+var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
+
+var currentCustomer = null;
+
+function escHtml(s) {
+    var d = document.createElement('div');
+    d.textContent = s;
+    return d.innerHTML;
+}
+
+// === Auth ===
+
+function getSession() {
+    try { return JSON.parse(localStorage.getItem('pioneerCard') || 'null'); }
+    catch(e) { return null; }
+}
+function setSession(data) {
+    try { localStorage.setItem('pioneerCard', JSON.stringify(data)); } catch(e) {}
+}
+function clearSession() {
+    try { localStorage.removeItem('pioneerCard'); } catch(e) {}
+}
+
+function handleLogin(e) {
+    e.preventDefault();
+    var email = document.getElementById('loginEmail').value.trim().toLowerCase();
+    var pw = document.getElementById('loginPw').value;
+    document.getElementById('loginErr').style.display = 'none';
+    document.getElementById('loginLoad').style.display = 'block';
+
+    var filter = encodeURIComponent("LOWER({Email})='" + email.replace(/'/g, "\\'") + "'");
+    fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        document.getElementById('loginLoad').style.display = 'none';
+        var records = data.records || [];
+        if (records.length === 0) {
+            document.getElementById('loginErr').style.display = 'block';
+            return;
+        }
+        var cust = records[0];
+        if ((cust.fields.Password || '') !== pw) {
+            document.getElementById('loginErr').style.display = 'block';
+            return;
+        }
+        setSession({ id: cust.id, token: cust.fields.Token || '' });
+        loadCustomer(cust);
+        updateLastLogin(cust.id);
+    })
+    .catch(function() {
+        document.getElementById('loginLoad').style.display = 'none';
+        document.getElementById('loginErr').textContent = 'Connection error. Try again.';
+        document.getElementById('loginErr').style.display = 'block';
+    });
+    return false;
+}
+
+function handleLogout() {
+    clearSession();
+    currentCustomer = null;
+    document.getElementById('customerCard').style.display = 'none';
+    document.getElementById('loginSection').style.display = 'flex';
+}
+
+function loginByToken(token) {
+    var filter = encodeURIComponent("{Token}='" + token.replace(/'/g, "\\'") + "'");
+    fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var records = data.records || [];
+        if (records.length === 0) {
+            document.getElementById('loginErr').textContent = 'This link is no longer valid. Please sign in.';
+            document.getElementById('loginErr').style.display = 'block';
+            return;
+        }
+        var cust = records[0];
+        setSession({ id: cust.id, token: cust.fields.Token || '' });
+        loadCustomer(cust);
+        updateLastLogin(cust.id);
+    })
+    .catch(function() {
+        document.getElementById('loginErr').textContent = 'Connection error. Try again.';
+        document.getElementById('loginErr').style.display = 'block';
+    });
+}
+
+function loginBySession(session) {
+    var filter = encodeURIComponent("RECORD_ID()='" + session.id + "'");
+    fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var records = data.records || [];
+        if (records.length === 0) {
+            clearSession();
+            return;
+        }
+        loadCustomer(records[0]);
+    })
+    .catch(function() {
+        clearSession();
+    });
+}
+
+function updateLastLogin(recordId) {
+    fetch(AT_CUST_URL + '/' + recordId, {
+        method: 'PATCH',
+        headers: AT_HEADERS,
+        body: JSON.stringify({ fields: { 'LastLogin': new Date().toISOString() } })
+    }).catch(function() {});
+}
+
+// === Render Customer Card ===
+
+function loadCustomer(record) {
+    currentCustomer = record;
+    var f = record.fields;
+
+    document.getElementById('loginSection').style.display = 'none';
+    document.getElementById('customerCard').style.display = 'block';
+
+    document.getElementById('custName').textContent = f.Name || 'Customer';
+    document.getElementById('custFarm').textContent = f.Farm || '';
+
+    // Fund balance
+    var bal = parseFloat(f.FundBalance) || 0;
+    document.getElementById('fundBal').textContent = '$' + bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('fundNote').textContent = f.FundNote || 'Balance updated at season settlement. Spend at ToGo Ag or direct to a cause of your choice.';
+
+    // Fund history
+    if (f.FundHistory) {
+        try {
+            var hist = JSON.parse(f.FundHistory);
+            if (hist.length > 0) {
+                var tbody = document.getElementById('fundHistBody');
+                tbody.innerHTML = '';
+                hist.forEach(function(h) {
+                    tbody.innerHTML += '<tr><td>' + escHtml(h.season || '') + '</td><td>' + escHtml(h.units || '') + '</td><td style="color:var(--green);">$' + (parseFloat(h.earned) || 0).toLocaleString() + '</td></tr>';
+                });
+                document.getElementById('fundHistory').style.display = 'block';
+            }
+        } catch(e) {}
+    }
+
+    // Notes from Kyle
+    if (f.Notes) {
+        document.getElementById('kyleNotes').innerHTML = '<p>' + escHtml(f.Notes) + '</p>';
+    }
+
+    // Seed orders
+    if (f.SeedOrders) {
+        try {
+            var seeds = JSON.parse(f.SeedOrders);
+            if (seeds.length > 0) {
+                var seedBody = document.getElementById('seedBody');
+                seedBody.innerHTML = '';
+                seeds.forEach(function(s) {
+                    seedBody.innerHTML += '<tr><td>' + escHtml(s.product || '') + '</td><td class="num" style="font-family:var(--font-mono)">' + (s.units || '') + '</td><td>' + escHtml(s.status || '') + '</td><td style="color:var(--text-dim);font-size:12px">' + escHtml(s.notes || '') + '</td></tr>';
+                });
+                document.getElementById('seedSection').style.display = 'block';
+            }
+        } catch(e) {}
+    }
+
+    // Load merchandise
+    loadMerchandise();
+}
+
+// === Merchandise ===
+
+var allMerch = [];
+var activeCategory = 'all';
+
+function loadMerchandise() {
+    fetch(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        allMerch = (data.records || []).map(function(r) { return r.fields; });
+        if (allMerch.length === 0) {
+            document.getElementById('merchGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">&#9733;</div><p>Merchandise catalog coming soon.<br>Pioneer gear from 4 The Field and Tools of Marketing.</p></div>';
+            return;
+        }
+        renderCategories();
+        renderMerch();
+    })
+    .catch(function() {
+        document.getElementById('merchGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p style="color:var(--text-dim)">Merchandise unavailable right now.</p></div>';
+    });
+}
+
+function renderCategories() {
+    var cats = {};
+    allMerch.forEach(function(m) { if (m.Category) cats[m.Category] = true; });
+    var catList = Object.keys(cats).sort();
+    var bar = document.getElementById('merchCategories');
+    var html = '<button class="merch-cat-pill active" onclick="filterMerch(\'all\',this)">All</button>';
+    catList.forEach(function(c) {
+        html += '<button class="merch-cat-pill" onclick="filterMerch(\'' + escHtml(c) + '\',this)">' + escHtml(c) + '</button>';
+    });
+    bar.innerHTML = html;
+}
+
+function filterMerch(cat, btn) {
+    activeCategory = cat;
+    document.querySelectorAll('.merch-cat-pill').forEach(function(p) { p.classList.remove('active'); });
+    if (btn) btn.classList.add('active');
+    renderMerch();
+}
+
+function renderMerch() {
+    var grid = document.getElementById('merchGrid');
+    var filtered = activeCategory === 'all' ? allMerch : allMerch.filter(function(m) { return m.Category === activeCategory; });
+
+    if (filtered.length === 0) {
+        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>No items in this category.</p></div>';
+        return;
+    }
+
+    var html = '';
+    filtered.forEach(function(m) {
+        html += '<div class="merch-card">';
+        if (m.ImageURL) {
+            html += '<div class="merch-img"><img src="' + escHtml(m.ImageURL) + '" alt="' + escHtml(m.Name || '') + '" loading="lazy"></div>';
+        } else {
+            html += '<div class="merch-img">No image</div>';
+        }
+        html += '<div class="merch-info">';
+        if (m.URL) {
+            html += '<a href="' + escHtml(m.URL) + '" target="_blank" rel="noopener" style="color:var(--text-bright);text-decoration:none"><div class="merch-name">' + escHtml(m.Name || 'Item') + '</div></a>';
+        } else {
+            html += '<div class="merch-name">' + escHtml(m.Name || 'Item') + '</div>';
+        }
+        if (m.Price) html += '<div class="merch-price">$' + parseFloat(m.Price).toFixed(2) + '</div>';
+        if (m.Source) html += '<div class="merch-source">' + escHtml(m.Source) + '</div>';
+        html += '</div></div>';
+    });
+    grid.innerHTML = html;
+}
+
+// === Init ===
+
+(function() {
+    var params = new URLSearchParams(window.location.search);
+    var token = params.get('k');
+
+    if (token) {
+        window.history.replaceState({}, '', window.location.pathname);
+        loginByToken(token);
+    } else {
+        var session = getSession();
+        if (session && session.id) {
+            loginBySession(session);
+        }
+    }
+})();
+</script>
+</body>
+</html>
