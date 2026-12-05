@@ -79,7 +79,7 @@ async function upsertProducts(products, existing) {
                 Description: p.Description || '',
                 Source: SOURCE,
                 InStock: p.InStock !== false,
-                LastCrawled: new Date().toISOString()
+                LastCrawled: new Date().toISOString().split('T')[0]
             };
             if (recordId) {
                 toUpdate.push({ id: recordId, fields });
@@ -112,18 +112,80 @@ const CATEGORIES = [
 async function login(page) {
     console.log('Logging in...');
     await page.goto(SITE, { waitUntil: 'networkidle', timeout: 30000 });
-    await sleep(2000);
+    await sleep(3000);
 
-    // Fill login form
-    await page.fill('input[type="email"], input[name*="email"], input[name*="Email"]', TOM_EMAIL);
-    await page.fill('input[type="password"], input[name*="password"], input[name*="Password"]', TOM_PASSWORD);
-    await page.click('input[type="submit"], button[type="submit"], input[value="Log In"], button:has-text("Log In")');
+    // Debug: log all input fields on the page
+    const inputs = await page.evaluate(() => {
+        return Array.from(document.querySelectorAll('input')).map(i => ({
+            type: i.type, name: i.name, id: i.id, placeholder: i.placeholder
+        }));
+    });
+    console.log('  Found inputs:', JSON.stringify(inputs));
+
+    // Try multiple selector strategies for the email/username field
+    const emailSelectors = [
+        'input[type="email"]',
+        'input[name*="email" i]',
+        'input[name*="user" i]',
+        'input[name*="login" i]',
+        'input[id*="email" i]',
+        'input[id*="user" i]',
+        'input[placeholder*="email" i]',
+        'input[type="text"]'
+    ];
+    let emailField = null;
+    for (const sel of emailSelectors) {
+        const count = await page.locator(sel).count();
+        if (count > 0) {
+            emailField = sel;
+            console.log(`  Email field: ${sel}`);
+            break;
+        }
+    }
+    if (!emailField) throw new Error('Could not find email/username field');
+
+    const pwdSelectors = [
+        'input[type="password"]',
+        'input[name*="pass" i]',
+        'input[id*="pass" i]'
+    ];
+    let pwdField = null;
+    for (const sel of pwdSelectors) {
+        const count = await page.locator(sel).count();
+        if (count > 0) {
+            pwdField = sel;
+            console.log(`  Password field: ${sel}`);
+            break;
+        }
+    }
+    if (!pwdField) throw new Error('Could not find password field');
+
+    await page.fill(emailField, TOM_EMAIL);
+    await page.fill(pwdField, TOM_PASSWORD);
+
+    // Click submit
+    const submitSelectors = [
+        'input[type="submit"]',
+        'button[type="submit"]',
+        'input[value*="Log" i]',
+        'button:has-text("Log In")',
+        'button:has-text("Sign In")',
+        'input[value*="Sign" i]',
+        'button:has-text("Submit")'
+    ];
+    for (const sel of submitSelectors) {
+        const count = await page.locator(sel).count();
+        if (count > 0) {
+            console.log(`  Submit button: ${sel}`);
+            await page.click(sel);
+            break;
+        }
+    }
 
     await page.waitForNavigation({ waitUntil: 'networkidle', timeout: 15000 }).catch(() => {});
-    await sleep(2000);
+    await sleep(3000);
 
     // Verify login succeeded
-    const url = page.url();
     const hasLogin = await page.locator('input[type="password"]').count();
     if (hasLogin > 0) {
         throw new Error('Login failed — still on login page');

@@ -81,7 +81,7 @@ async function upsertProducts(products, existing) {
                 Description: p.Description || '',
                 Source: SOURCE,
                 InStock: p.InStock !== false,
-                LastCrawled: new Date().toISOString()
+                LastCrawled: new Date().toISOString().split('T')[0]
             };
 
             if (recordId) {
