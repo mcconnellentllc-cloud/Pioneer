@@ -81,7 +81,9 @@ async function upsertProducts(products, existing) {
                 Description: p.Description || '',
                 Source: SOURCE,
                 InStock: p.InStock !== false,
-                LastCrawled: new Date().toISOString().split('T')[0]
+                LastCrawled: new Date().toISOString().split('T')[0],
+                Options: p.Options || '',
+                Images: p.Images || ''
             };
 
             if (recordId) {
@@ -189,10 +191,90 @@ async function crawlCatalog() {
                         if (priceMatch) priceText = priceMatch[0];
                     }
 
-                    // Fall back to page title for name
                     let nameText = name ? name.textContent.trim() : '';
                     if (!nameText || nameText === 'Product') {
                         nameText = document.title.replace(/\s*[-|].*$/, '').trim();
+                    }
+
+                    // Scrape product options (size, color, style, etc.)
+                    const options = [];
+                    const skipNames = ['qty', 'quantity', 'amount'];
+
+                    // Select dropdowns
+                    const selects = document.querySelectorAll('select');
+                    for (const sel of selects) {
+                        const labelEl = sel.closest('.form-group, .option-group, .product-option, [class*="option"]')?.querySelector('label, .label, legend, [class*="label"]');
+                        let labelText = labelEl ? labelEl.textContent.trim() : '';
+                        if (!labelText) {
+                            const prev = sel.previousElementSibling;
+                            if (prev && (prev.tagName === 'LABEL' || prev.tagName === 'SPAN' || prev.tagName === 'DIV')) {
+                                labelText = prev.textContent.trim();
+                            }
+                        }
+                        if (!labelText) labelText = sel.getAttribute('aria-label') || sel.name || sel.id || '';
+                        labelText = labelText.replace(/[:\s*]+$/, '').trim();
+                        if (skipNames.some(s => labelText.toLowerCase().includes(s))) continue;
+                        if (!labelText) continue;
+                        const values = [];
+                        for (const opt of sel.options) {
+                            const val = opt.textContent.trim();
+                            if (opt.value && opt.value !== '' && val && !opt.disabled && !val.toLowerCase().startsWith('select') && !val.toLowerCase().startsWith('choose')) {
+                                values.push(val);
+                            }
+                        }
+                        if (values.length > 0) {
+                            options.push({ name: labelText, values });
+                        }
+                    }
+
+                    // Radio button groups
+                    const radioGroups = new Map();
+                    const radios = document.querySelectorAll('input[type="radio"]');
+                    for (const r of radios) {
+                        const gName = r.name || r.id;
+                        if (!gName || skipNames.some(s => gName.toLowerCase().includes(s))) continue;
+                        if (!radioGroups.has(gName)) radioGroups.set(gName, { label: '', values: [] });
+                        const group = radioGroups.get(gName);
+                        const lbl = document.querySelector('label[for="' + r.id + '"]');
+                        const val = lbl ? lbl.textContent.trim() : r.value;
+                        if (val && !group.values.includes(val)) group.values.push(val);
+                        if (!group.label) {
+                            const container = r.closest('.form-group, .option-group, .product-option, fieldset, [class*="option"]');
+                            const legend = container?.querySelector('legend, label:first-child, .label, [class*="label"]');
+                            if (legend && legend !== lbl) group.label = legend.textContent.trim().replace(/[:\s*]+$/, '');
+                        }
+                    }
+                    for (const [gName, group] of radioGroups) {
+                        if (group.values.length > 0) {
+                            options.push({ name: group.label || gName, values: group.values });
+                        }
+                    }
+
+                    // Color/swatch buttons
+                    const swatchContainers = document.querySelectorAll('[class*="swatch"], [class*="color"], [class*="Color"]');
+                    for (const container of swatchContainers) {
+                        const swatches = container.querySelectorAll('button, a, [class*="swatch-item"], [class*="color-option"]');
+                        if (swatches.length < 2) continue;
+                        const values = [];
+                        for (const sw of swatches) {
+                            const val = sw.getAttribute('title') || sw.getAttribute('aria-label') || sw.getAttribute('data-color') || sw.textContent.trim();
+                            if (val && !values.includes(val)) values.push(val);
+                        }
+                        if (values.length > 0 && !options.find(o => o.name.toLowerCase() === 'color')) {
+                            options.push({ name: 'Color', values });
+                        }
+                    }
+
+                    // All product images (gallery/variants)
+                    const allImages = [];
+                    const imgEls = document.querySelectorAll('.product-image img, .product-gallery img, .gallery img, [class*="product"] img, [class*="thumbnail"] img, [class*="carousel"] img');
+                    const seenSrc = new Set();
+                    for (const im of imgEls) {
+                        const src = im.src || im.getAttribute('data-src') || '';
+                        if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo')) {
+                            seenSrc.add(src);
+                            allImages.push(src);
+                        }
                     }
 
                     return {
@@ -200,7 +282,9 @@ async function crawlCatalog() {
                         price: priceText,
                         sku: sku ? sku.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '') : '',
                         description: desc ? desc.textContent.trim().substring(0, 500) : '',
-                        imageUrl: img ? img.src : ''
+                        imageUrl: img ? img.src : '',
+                        options: options,
+                        images: allImages
                     };
                 });
 
@@ -212,6 +296,8 @@ async function crawlCatalog() {
                 if (detail.sku) p.SKU = detail.sku;
                 if (detail.description) p.Description = detail.description;
                 if (detail.imageUrl && !p.ImageURL) p.ImageURL = detail.imageUrl;
+                if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
+                if (detail.images && detail.images.length > 0) p.Images = JSON.stringify(detail.images);
 
                 if (i % 10 === 0 && i > 0) console.log(`  ${i}/${products.length} done`);
             } catch (err) {

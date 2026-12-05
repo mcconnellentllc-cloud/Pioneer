@@ -350,6 +350,85 @@
 
         .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); }
 
+        /* Product Detail Modal */
+        .pm-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.7); z-index: 300;
+            display: none; align-items: center; justify-content: center; padding: 20px;
+        }
+        .pm-overlay.open { display: flex; }
+        .pm-modal {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 12px;
+            max-width: 700px; width: 100%; max-height: 90vh; overflow-y: auto;
+            position: relative;
+        }
+        .pm-close {
+            position: absolute; top: 12px; right: 12px; background: var(--surface-raised);
+            border: 1px solid var(--border); color: var(--text); font-size: 20px;
+            width: 32px; height: 32px; border-radius: 6px; cursor: pointer;
+            display: flex; align-items: center; justify-content: center; z-index: 2;
+        }
+        .pm-close:hover { background: var(--border); }
+        .pm-top {
+            display: flex; gap: 20px; padding: 24px; border-bottom: 1px solid var(--border);
+        }
+        .pm-gallery {
+            width: 220px; flex-shrink: 0; display: flex; flex-direction: column; gap: 8px;
+        }
+        .pm-main-img {
+            width: 100%; aspect-ratio: 1; background: var(--surface-raised); border-radius: 8px;
+            overflow: hidden; display: flex; align-items: center; justify-content: center;
+        }
+        .pm-main-img img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+        .pm-thumbs { display: flex; gap: 6px; flex-wrap: wrap; }
+        .pm-thumb {
+            width: 48px; height: 48px; border-radius: 4px; overflow: hidden;
+            border: 2px solid var(--border); cursor: pointer; background: var(--surface-raised);
+        }
+        .pm-thumb.active { border-color: var(--accent); }
+        .pm-thumb img { width: 100%; height: 100%; object-fit: contain; }
+        .pm-details { flex: 1; min-width: 0; }
+        .pm-source { font-size: 10px; text-transform: uppercase; letter-spacing: 1px; color: var(--text-dim); margin-bottom: 4px; }
+        .pm-name { font-size: 20px; font-weight: 700; color: var(--text-bright); line-height: 1.3; margin-bottom: 4px; }
+        .pm-sku { font-size: 11px; color: var(--text-dim); font-family: var(--font-mono); margin-bottom: 8px; }
+        .pm-price { font-size: 24px; font-weight: 700; color: var(--green); font-family: var(--font-mono); margin-bottom: 12px; }
+        .pm-desc { font-size: 13px; color: var(--text); line-height: 1.6; margin-bottom: 16px; }
+        .pm-options { margin-bottom: 16px; }
+        .pm-option-group { margin-bottom: 12px; }
+        .pm-option-label {
+            font-size: 12px; font-weight: 600; color: var(--text-bright); margin-bottom: 4px;
+            text-transform: uppercase; letter-spacing: 0.5px;
+        }
+        .pm-option-select {
+            width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text-bright); font-family: var(--font-ui); font-size: 14px;
+            appearance: auto;
+        }
+        .pm-option-select:focus { outline: none; border-color: var(--accent); }
+        .pm-qty-row { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+        .pm-qty-label { font-size: 12px; font-weight: 600; color: var(--text-bright); text-transform: uppercase; letter-spacing: 0.5px; }
+        .pm-qty-ctrl {
+            display: flex; align-items: center; gap: 2px;
+        }
+        .pm-qty-ctrl button {
+            width: 36px; height: 36px; border: 1px solid var(--border); border-radius: 6px;
+            background: var(--surface-raised); color: var(--text-bright); font-size: 18px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .pm-qty-ctrl button:hover { background: var(--border); }
+        .pm-qty-ctrl span {
+            width: 48px; text-align: center; font-family: var(--font-mono); font-size: 16px;
+            font-weight: 600; color: var(--text-bright);
+        }
+        .pm-add-btn {
+            width: 100%; padding: 14px; background: var(--pioneer-green); color: #fff;
+            border: none; border-radius: 8px; font-weight: 700; font-size: 15px;
+            cursor: pointer; font-family: var(--font-ui); transition: all 0.15s;
+        }
+        .pm-add-btn:hover { background: #38821f; }
+        .pm-no-options { font-size: 12px; color: var(--text-dim); font-style: italic; margin-bottom: 12px; }
+        .pm-option-tags { font-size: 11px; color: var(--accent); margin-top: 2px; }
+        .cart-item-options { font-size: 11px; color: var(--accent); margin-top: 2px; }
+
         @media (max-width: 600px) {
             .login-box { padding: 24px 20px; }
             .fund-hero { flex-direction: column; text-align: center; }
@@ -359,6 +438,9 @@
             .shop-info { padding: 8px; }
             .shop-name { font-size: 12px; }
             .tab-btn { font-size: 11px; padding: 8px 10px; }
+            .pm-top { flex-direction: column; }
+            .pm-gallery { width: 100%; }
+            .pm-main-img { max-height: 250px; }
         }
     </style>
 </head>
@@ -506,6 +588,11 @@
         <button class="cart-checkout-btn" id="checkoutBtn" onclick="checkout()">Place Order</button>
         <div class="cart-note">Kyle will fulfill your order and reach out with details.</div>
     </div>
+</div>
+
+<!-- Product Detail Modal -->
+<div class="pm-overlay" id="pmOverlay" onclick="if(event.target===this)closePM()">
+    <div class="pm-modal" id="pmModal"></div>
 </div>
 
 <script>
@@ -685,8 +772,11 @@ function fetchMerchPage(url, acc) {
     });
 }
 
+var NAV_NAMES = ['about us', 'contact us', 'go custom', 'my account', 'log in', 'register', 'faq', 'help', 'privacy policy', 'terms'];
 function getFilteredMerch() {
     return allMerch.filter(function(m) {
+        if (m.URL && !m.URL.startsWith('http')) return false;
+        if (NAV_NAMES.indexOf((m.Name || '').toLowerCase()) >= 0) return false;
         if (activeSource !== 'all' && m.Source !== activeSource) return false;
         if (activeCat !== 'all' && m.Category !== activeCat) return false;
         if (searchQuery) {
@@ -745,54 +835,196 @@ function renderShop() {
 
     var html = '';
     filtered.forEach(function(m) {
-        var inCart = cart.find(function(c) { return c._id === m._id; });
+        var inCart = cart.filter(function(c) { return c._id === m._id; });
+        var cartQty = inCart.reduce(function(s,c) { return s + c.qty; }, 0);
         var priceStr = m.Price ? '$' + parseFloat(m.Price).toFixed(2) : '';
         var imgHtml = m.ImageURL
             ? '<img src="' + escHtml(m.ImageURL) + '" alt="' + escHtml(m.Name) + '" loading="lazy" onerror="this.parentElement.textContent=\'No image\'">'
             : 'No image';
 
-        html += '<div class="shop-card">';
+        var hasOptions = false;
+        try { hasOptions = m.Options && JSON.parse(m.Options).length > 0; } catch(e) {}
+        var optTag = hasOptions ? '<div class="pm-option-tags">Options available</div>' : '';
+
+        html += '<div class="shop-card" onclick="openProductModal(\'' + m._id + '\')" style="cursor:pointer">';
         html += '<div class="shop-img">' + imgHtml + '</div>';
         html += '<div class="shop-info">';
         html += '<div class="shop-name">' + escHtml(m.Name || 'Product') + '</div>';
         html += '<div class="shop-meta">' + escHtml(m.Source || '') + (m.Category ? ' &middot; ' + escHtml(m.Category) : '') + '</div>';
+        html += optTag;
         html += '<div class="shop-bottom">';
         html += '<div class="shop-price">' + priceStr + '</div>';
         if (m.Price) {
-            html += '<button class="shop-add-btn' + (inCart ? ' in-cart' : '') + '" onclick="addToCart(\'' + m._id + '\')">' + (inCart ? 'In Cart (' + inCart.qty + ')' : 'Add to Cart') + '</button>';
-        } else if (m.URL) {
-            html += '<a href="' + escHtml(m.URL) + '" target="_blank" rel="noopener" class="shop-add-btn" style="text-decoration:none;text-align:center">View</a>';
+            html += '<button class="shop-add-btn' + (cartQty > 0 ? ' in-cart' : '') + '" onclick="event.stopPropagation();openProductModal(\'' + m._id + '\')">' + (cartQty > 0 ? 'In Cart (' + cartQty + ')' : 'Select &amp; Add') + '</button>';
         }
         html += '</div></div></div>';
     });
     document.getElementById('shopGrid').innerHTML = html;
 }
 
-// === Cart ===
-function addToCart(id) {
+// === Product Modal ===
+var pmQty = 1;
+var pmId = null;
+
+function openProductModal(id) {
     var item = allMerch.find(function(m) { return m._id === id; });
-    if (!item || !item.Price) return;
-    var existing = cart.find(function(c) { return c._id === id; });
-    if (existing) {
-        existing.qty++;
-    } else {
-        cart.push({ _id: id, Name: item.Name, Price: parseFloat(item.Price), ImageURL: item.ImageURL || '', Source: item.Source || '', qty: 1 });
+    if (!item) return;
+    pmId = id;
+    pmQty = 1;
+
+    var options = [];
+    try { if (item.Options) options = JSON.parse(item.Options); } catch(e) {}
+
+    var images = [];
+    try { if (item.Images) images = JSON.parse(item.Images); } catch(e) {}
+    if (item.ImageURL && images.indexOf(item.ImageURL) === -1) images.unshift(item.ImageURL);
+
+    var mainImg = images.length > 0 ? images[0] : '';
+    var priceStr = item.Price ? '$' + parseFloat(item.Price).toFixed(2) : 'Price on request';
+
+    var html = '<button class="pm-close" onclick="closePM()">&times;</button>';
+    html += '<div class="pm-top">';
+
+    // Gallery
+    html += '<div class="pm-gallery">';
+    html += '<div class="pm-main-img" id="pmMainImg">';
+    if (mainImg) html += '<img src="' + escHtml(mainImg) + '" alt="' + escHtml(item.Name) + '" onerror="this.parentElement.textContent=\'No image\'">';
+    else html += '<span style="color:var(--text-dim)">No image</span>';
+    html += '</div>';
+    if (images.length > 1) {
+        html += '<div class="pm-thumbs">';
+        images.forEach(function(src, idx) {
+            html += '<div class="pm-thumb' + (idx === 0 ? ' active' : '') + '" onclick="pmSwitchImg(\'' + escHtml(src).replace(/'/g, "\\'") + '\',this)">';
+            html += '<img src="' + escHtml(src) + '" alt="" onerror="this.parentElement.style.display=\'none\'">';
+            html += '</div>';
+        });
+        html += '</div>';
     }
+    html += '</div>';
+
+    // Details
+    html += '<div class="pm-details">';
+    html += '<div class="pm-source">' + escHtml(item.Source || '') + (item.Category ? ' &middot; ' + escHtml(item.Category) : '') + '</div>';
+    html += '<div class="pm-name">' + escHtml(item.Name || 'Product') + '</div>';
+    if (item.SKU) html += '<div class="pm-sku">SKU: ' + escHtml(item.SKU) + '</div>';
+    html += '<div class="pm-price">' + priceStr + '</div>';
+    if (item.Description) html += '<div class="pm-desc">' + escHtml(item.Description) + '</div>';
+
+    // Options
+    if (options.length > 0) {
+        html += '<div class="pm-options">';
+        options.forEach(function(opt, idx) {
+            html += '<div class="pm-option-group">';
+            html += '<div class="pm-option-label">' + escHtml(opt.name) + '</div>';
+            html += '<select class="pm-option-select" id="pmOpt' + idx + '" data-optname="' + escHtml(opt.name) + '">';
+            html += '<option value="">Select ' + escHtml(opt.name) + '</option>';
+            opt.values.forEach(function(v) {
+                html += '<option value="' + escHtml(v) + '">' + escHtml(v) + '</option>';
+            });
+            html += '</select>';
+            html += '</div>';
+        });
+        html += '</div>';
+    } else {
+        html += '<div class="pm-no-options">No size/color options — standard item</div>';
+    }
+
+    // Quantity
+    html += '<div class="pm-qty-row">';
+    html += '<div class="pm-qty-label">Quantity</div>';
+    html += '<div class="pm-qty-ctrl">';
+    html += '<button onclick="pmChangeQty(-1)">&minus;</button>';
+    html += '<span id="pmQtyVal">1</span>';
+    html += '<button onclick="pmChangeQty(1)">+</button>';
+    html += '</div>';
+    html += '</div>';
+
+    // Add button
+    if (item.Price) {
+        html += '<button class="pm-add-btn" onclick="pmAddToCart()">Add to Cart &mdash; ' + priceStr + '</button>';
+    }
+
+    html += '</div>'; // pm-details
+    html += '</div>'; // pm-top
+
+    document.getElementById('pmModal').innerHTML = html;
+    document.getElementById('pmOverlay').classList.add('open');
+}
+
+function closePM() {
+    document.getElementById('pmOverlay').classList.remove('open');
+    pmId = null;
+}
+
+function pmSwitchImg(src, thumb) {
+    document.getElementById('pmMainImg').innerHTML = '<img src="' + src + '" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px">';
+    document.querySelectorAll('.pm-thumb').forEach(function(t) { t.classList.remove('active'); });
+    thumb.classList.add('active');
+}
+
+function pmChangeQty(delta) {
+    pmQty = Math.max(1, pmQty + delta);
+    document.getElementById('pmQtyVal').textContent = pmQty;
+    var item = allMerch.find(function(m) { return m._id === pmId; });
+    if (item && item.Price) {
+        var total = (parseFloat(item.Price) * pmQty).toFixed(2);
+        document.querySelector('.pm-add-btn').textContent = 'Add to Cart — $' + total;
+    }
+}
+
+function pmAddToCart() {
+    var item = allMerch.find(function(m) { return m._id === pmId; });
+    if (!item || !item.Price) return;
+
+    // Gather selected options
+    var selectedOptions = {};
+    var optSelects = document.querySelectorAll('.pm-option-select');
+    var missing = false;
+    optSelects.forEach(function(sel) {
+        var val = sel.value;
+        var optName = sel.getAttribute('data-optname');
+        if (!val) { sel.style.borderColor = 'var(--red)'; missing = true; }
+        else { sel.style.borderColor = 'var(--border)'; selectedOptions[optName] = val; }
+    });
+    if (missing) return;
+
+    // Create a unique key for this item + options combo
+    var optKey = Object.keys(selectedOptions).sort().map(function(k) { return k + ':' + selectedOptions[k]; }).join('|');
+    var cartKey = item._id + '||' + optKey;
+
+    var existing = cart.find(function(c) { return c.cartKey === cartKey; });
+    if (existing) {
+        existing.qty += pmQty;
+    } else {
+        cart.push({
+            _id: item._id,
+            cartKey: cartKey,
+            Name: item.Name,
+            Price: parseFloat(item.Price),
+            ImageURL: item.ImageURL || '',
+            Source: item.Source || '',
+            options: selectedOptions,
+            qty: pmQty
+        });
+    }
+
+    closePM();
     updateCartUI();
     renderShop();
 }
 
-function removeFromCart(id) {
-    cart = cart.filter(function(c) { return c._id !== id; });
+// === Cart ===
+function removeFromCart(cartKey) {
+    cart = cart.filter(function(c) { return c.cartKey !== cartKey; });
     updateCartUI();
     renderShop();
 }
 
-function changeQty(id, delta) {
-    var item = cart.find(function(c) { return c._id === id; });
+function changeQty(cartKey, delta) {
+    var item = cart.find(function(c) { return c.cartKey === cartKey; });
     if (!item) return;
     item.qty += delta;
-    if (item.qty <= 0) { removeFromCart(id); return; }
+    if (item.qty <= 0) { removeFromCart(cartKey); return; }
     updateCartUI();
     renderShop();
 }
@@ -819,21 +1051,27 @@ function updateCartUI() {
 
     var html = '';
     cart.forEach(function(c) {
+        var ck = escHtml(c.cartKey).replace(/'/g, "\\'");
+        var optStr = '';
+        if (c.options && Object.keys(c.options).length > 0) {
+            optStr = Object.keys(c.options).map(function(k) { return k + ': ' + c.options[k]; }).join(' / ');
+        }
         html += '<div class="cart-item">';
         html += '<div class="cart-item-img">';
         if (c.ImageURL) html += '<img src="' + escHtml(c.ImageURL) + '" alt="">';
         html += '</div>';
         html += '<div class="cart-item-info">';
         html += '<div class="cart-item-name">' + escHtml(c.Name) + '</div>';
+        if (optStr) html += '<div class="cart-item-options">' + escHtml(optStr) + '</div>';
         html += '<div class="cart-item-source">' + escHtml(c.Source) + '</div>';
         html += '<div class="cart-item-price">$' + (c.Price * c.qty).toFixed(2) + '</div>';
         html += '</div>';
         html += '<div class="cart-qty">';
-        html += '<button onclick="changeQty(\'' + c._id + '\',-1)">&minus;</button>';
+        html += '<button onclick="changeQty(\'' + ck + '\',-1)">&minus;</button>';
         html += '<span>' + c.qty + '</span>';
-        html += '<button onclick="changeQty(\'' + c._id + '\',1)">+</button>';
+        html += '<button onclick="changeQty(\'' + ck + '\',1)">+</button>';
         html += '</div>';
-        html += '<button class="cart-remove" onclick="removeFromCart(\'' + c._id + '\')" title="Remove">&times;</button>';
+        html += '<button class="cart-remove" onclick="removeFromCart(\'' + ck + '\')" title="Remove">&times;</button>';
         html += '</div>';
     });
     itemsEl.innerHTML = html;
@@ -872,7 +1110,11 @@ function checkout() {
 
     var total = getCartTotal();
     var itemsSummary = cart.map(function(c) {
-        return c.Name + ' x' + c.qty + ' — $' + (c.Price * c.qty).toFixed(2);
+        var optStr = '';
+        if (c.options && Object.keys(c.options).length > 0) {
+            optStr = ' (' + Object.keys(c.options).map(function(k) { return k + ': ' + c.options[k]; }).join(', ') + ')';
+        }
+        return c.Name + optStr + ' x' + c.qty + ' — $' + (c.Price * c.qty).toFixed(2) + ' [' + c.Source + ']';
     }).join('\n');
 
     var orderData = {
@@ -880,7 +1122,7 @@ function checkout() {
             Customer: currentCustomer.fields.Name || '',
             CustomerRecordId: currentCustomer.id,
             Items: itemsSummary,
-            ItemsJSON: JSON.stringify(cart.map(function(c) { return { name: c.Name, qty: c.qty, price: c.Price, source: c.Source }; })),
+            ItemsJSON: JSON.stringify(cart.map(function(c) { return { name: c.Name, qty: c.qty, price: c.Price, source: c.Source, options: c.options || {} }; })),
             Total: total,
             Status: 'Pending',
             OrderDate: new Date().toISOString().split('T')[0],
