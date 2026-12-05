@@ -29,10 +29,7 @@
         body { background: var(--bg); color: var(--text); font-family: var(--font-ui); line-height: 1.5; min-height: 100vh; }
 
         /* Login */
-        .login-wrap {
-            display: flex; align-items: center; justify-content: center;
-            min-height: 100vh; padding: 20px;
-        }
+        .login-wrap { display: flex; align-items: center; justify-content: center; min-height: 100vh; padding: 20px; }
         .login-box {
             background: var(--surface); border: 1px solid var(--border);
             border-radius: 12px; padding: 40px; max-width: 400px; width: 100%; text-align: center;
@@ -48,23 +45,19 @@
         .login-box label { display: block; text-align: left; font-size: 12px; font-weight: 500; color: var(--text-dim); margin-bottom: 4px; text-transform: uppercase; letter-spacing: 0.5px; }
         .login-box input {
             width: 100%; padding: 10px 14px; background: var(--bg); border: 1px solid var(--border);
-            border-radius: 6px; color: var(--text-bright); font-family: var(--font-ui); font-size: 14px;
-            margin-bottom: 16px;
+            border-radius: 6px; color: var(--text-bright); font-family: var(--font-ui); font-size: 14px; margin-bottom: 16px;
         }
         .login-box input:focus { outline: none; border-color: var(--accent); }
         .login-box button {
             width: 100%; padding: 12px; background: var(--pioneer-green); color: #fff;
-            border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer;
-            font-family: var(--font-ui);
+            border: none; border-radius: 6px; font-weight: 600; font-size: 14px; cursor: pointer; font-family: var(--font-ui);
         }
         .login-box button:hover { opacity: 0.9; }
         .login-error { color: var(--red); font-size: 13px; margin-top: 8px; display: none; }
         .login-loading { color: var(--text-dim); font-size: 13px; margin-top: 8px; display: none; }
 
         /* Card Layout */
-        .card-wrap {
-            max-width: 900px; margin: 0 auto; padding: 20px 16px 60px;
-        }
+        .card-wrap { max-width: 960px; margin: 0 auto; padding: 20px 16px 60px; }
         .card-header {
             display: flex; align-items: center; justify-content: space-between;
             padding: 16px 0; border-bottom: 1px solid var(--border); margin-bottom: 24px;
@@ -90,64 +83,247 @@
         }
         .section-title span { color: var(--text-dim); font-weight: 400; }
 
-        /* Fund Balance */
-        .fund-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 10px; padding: 24px; text-align: center;
+        /* Fund Balance Hero */
+        .fund-hero {
+            background: linear-gradient(135deg, #0f2d1a 0%, #1a472a 100%);
+            border: 2px solid var(--green);
+            border-radius: 12px; padding: 28px; display: flex; align-items: center;
+            gap: 24px; flex-wrap: wrap;
         }
-        .fund-balance {
-            font-size: 42px; font-weight: 700; color: var(--green);
-            font-family: var(--font-mono); line-height: 1.1;
+        .fund-hero-left { flex: 1; min-width: 200px; }
+        .fund-hero-label { font-size: 11px; color: rgba(255,255,255,0.5); text-transform: uppercase; letter-spacing: 1.5px; font-weight: 600; }
+        .fund-hero-bal {
+            font-size: 48px; font-weight: 700; color: var(--green);
+            font-family: var(--font-mono); line-height: 1.1; margin: 4px 0;
         }
-        .fund-label { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
-        .fund-note { font-size: 13px; color: var(--text-dim); margin-top: 12px; font-style: italic; }
-        .fund-history { margin-top: 16px; border-top: 1px solid var(--border); padding-top: 12px; }
+        .fund-hero-note { font-size: 13px; color: rgba(255,255,255,0.5); font-style: italic; }
+        .fund-hero-right { text-align: center; }
+        .fund-shop-btn {
+            display: inline-block; padding: 12px 28px; background: var(--green); color: #000;
+            border: none; border-radius: 8px; font-weight: 700; font-size: 14px; cursor: pointer;
+            font-family: var(--font-ui); text-decoration: none; transition: all 0.15s;
+        }
+        .fund-shop-btn:hover { background: #4ece62; transform: translateY(-1px); }
+        .fund-instructions {
+            margin-top: 12px; padding-top: 12px; border-top: 1px solid rgba(63,185,80,0.2);
+            font-size: 12px; color: rgba(255,255,255,0.5); line-height: 1.6;
+        }
+        .fund-history { margin-top: 16px; border-top: 1px solid rgba(63,185,80,0.2); padding-top: 12px; }
         .fund-history table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .fund-history th { text-align: left; color: var(--text-dim); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px; }
-        .fund-history td { padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; }
-        .fund-history tr { border-bottom: 1px solid rgba(48,54,61,0.5); }
+        .fund-history th { text-align: left; color: rgba(255,255,255,0.4); font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px; padding: 4px 8px; }
+        .fund-history td { padding: 4px 8px; font-family: var(--font-mono); font-size: 12px; color: rgba(255,255,255,0.7); }
+        .fund-history tr { border-bottom: 1px solid rgba(63,185,80,0.1); }
 
-        /* Stats Row */
-        .stats-row {
-            display: grid; grid-template-columns: repeat(auto-fit, minmax(140px, 1fr));
-            gap: 10px; margin-bottom: 20px;
+        /* Tabs */
+        .tab-bar {
+            display: flex; gap: 2px; background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 3px; margin-bottom: 20px;
         }
-        .stat-box {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 8px; padding: 16px; text-align: center;
+        .tab-btn {
+            flex: 1; padding: 10px 16px; font-size: 13px; font-weight: 600;
+            border: none; border-radius: 6px; cursor: pointer;
+            background: transparent; color: var(--text-dim);
+            font-family: var(--font-ui); transition: all 0.15s;
         }
-        .stat-box .num { font-size: 28px; font-weight: 700; font-family: var(--font-mono); line-height: 1.1; }
-        .stat-box .lbl { font-size: 11px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 1px; margin-top: 4px; }
+        .tab-btn.active { background: var(--pioneer-green); color: #fff; }
+        .tab-btn:hover:not(.active) { color: var(--text-bright); }
+        .tab-badge {
+            display: inline-block; background: var(--red); color: #fff;
+            font-size: 10px; font-weight: 700; padding: 1px 6px; border-radius: 10px;
+            margin-left: 4px; min-width: 16px; text-align: center;
+        }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
 
-        /* Merchandise Grid */
-        .merch-grid {
-            display: grid; grid-template-columns: repeat(auto-fill, minmax(180px, 1fr));
-            gap: 12px;
+        /* Shop Grid */
+        .shop-filters {
+            display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-bottom: 12px;
         }
-        .merch-card {
-            background: var(--surface); border: 1px solid var(--border);
-            border-radius: 8px; overflow: hidden; transition: border-color 0.15s;
+        .shop-source-btn {
+            padding: 6px 14px; font-size: 12px; font-weight: 600; border-radius: 20px;
+            border: 1px solid var(--border); background: var(--surface); color: var(--text);
+            cursor: pointer; font-family: var(--font-ui); transition: all 0.15s;
         }
-        .merch-card:hover { border-color: var(--accent); }
-        .merch-img {
-            width: 100%; aspect-ratio: 1; background: var(--surface-raised);
-            display: flex; align-items: center; justify-content: center;
-            color: var(--text-dim); font-size: 12px; overflow: hidden;
+        .shop-source-btn.active { background: var(--accent); border-color: var(--accent); color: #000; }
+        .shop-search {
+            flex: 1; min-width: 150px; padding: 8px 14px; background: var(--bg); border: 1px solid var(--border);
+            border-radius: 6px; color: var(--text-bright); font-family: var(--font-ui); font-size: 13px;
         }
-        .merch-img img { width: 100%; height: 100%; object-fit: cover; }
-        .merch-info { padding: 10px; }
-        .merch-name { font-size: 13px; font-weight: 500; color: var(--text-bright); line-height: 1.3; }
-        .merch-price { font-size: 12px; color: var(--green); font-family: var(--font-mono); margin-top: 4px; }
-        .merch-source { font-size: 10px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
-        .merch-category-bar {
-            display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px;
-        }
-        .merch-cat-pill {
+        .shop-search:focus { outline: none; border-color: var(--accent); }
+        .cat-pills { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 16px; }
+        .cat-pill {
             padding: 4px 12px; font-size: 11px; border-radius: 20px; cursor: pointer;
             border: 1px solid var(--border); background: var(--surface); color: var(--text);
-            font-family: var(--font-ui); font-weight: 500;
+            font-family: var(--font-ui); font-weight: 500; transition: all 0.15s;
         }
-        .merch-cat-pill.active { background: var(--pioneer-green); border-color: var(--pioneer-green); color: #fff; }
+        .cat-pill.active { background: var(--pioneer-green); border-color: var(--pioneer-green); color: #fff; }
+        .shop-count { font-size: 12px; color: var(--text-dim); margin-bottom: 12px; }
+        .shop-grid {
+            display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+            gap: 12px;
+        }
+        .shop-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; overflow: hidden; transition: border-color 0.15s;
+            display: flex; flex-direction: column;
+        }
+        .shop-card:hover { border-color: var(--accent); }
+        .shop-img {
+            width: 100%; aspect-ratio: 1; background: var(--surface-raised);
+            display: flex; align-items: center; justify-content: center;
+            color: var(--text-dim); font-size: 11px; overflow: hidden;
+        }
+        .shop-img img { width: 100%; height: 100%; object-fit: contain; padding: 8px; }
+        .shop-info { padding: 10px; flex: 1; display: flex; flex-direction: column; }
+        .shop-name { font-size: 13px; font-weight: 500; color: var(--text-bright); line-height: 1.3; }
+        .shop-meta { font-size: 10px; color: var(--text-dim); margin-top: 2px; text-transform: uppercase; letter-spacing: 0.5px; }
+        .shop-bottom { display: flex; align-items: center; justify-content: space-between; margin-top: auto; padding-top: 8px; }
+        .shop-price { font-size: 16px; font-weight: 700; color: var(--green); font-family: var(--font-mono); }
+        .shop-add-btn {
+            padding: 6px 14px; font-size: 11px; font-weight: 700; border-radius: 4px;
+            border: none; background: var(--pioneer-green); color: #fff;
+            cursor: pointer; font-family: var(--font-ui); transition: all 0.15s;
+        }
+        .shop-add-btn:hover { background: #38821f; }
+        .shop-add-btn.in-cart { background: var(--accent); color: #000; }
+
+        /* Cart */
+        .cart-fab {
+            position: fixed; bottom: 24px; right: 24px; z-index: 100;
+            background: var(--green); color: #000; border: none; border-radius: 50%;
+            width: 60px; height: 60px; font-size: 24px; cursor: pointer;
+            box-shadow: 0 4px 20px rgba(63,185,80,0.4);
+            display: none; align-items: center; justify-content: center; transition: all 0.15s;
+        }
+        .cart-fab:hover { transform: scale(1.1); }
+        .cart-fab-badge {
+            position: absolute; top: -4px; right: -4px; background: var(--red); color: #fff;
+            font-size: 11px; font-weight: 700; min-width: 20px; height: 20px;
+            border-radius: 10px; display: flex; align-items: center; justify-content: center;
+            padding: 0 5px;
+        }
+        .cart-drawer {
+            position: fixed; top: 0; right: -420px; width: 400px; max-width: 90vw; height: 100vh;
+            background: var(--surface); border-left: 1px solid var(--border);
+            z-index: 200; display: flex; flex-direction: column;
+            transition: right 0.3s ease; box-shadow: -8px 0 32px rgba(0,0,0,0.5);
+        }
+        .cart-drawer.open { right: 0; }
+        .cart-overlay {
+            position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 190;
+            display: none; cursor: pointer;
+        }
+        .cart-overlay.open { display: block; }
+        .cart-header {
+            padding: 16px 20px; border-bottom: 1px solid var(--border);
+            display: flex; align-items: center; justify-content: space-between;
+        }
+        .cart-header h2 { font-size: 16px; font-weight: 600; color: var(--text-bright); }
+        .cart-close {
+            background: none; border: none; color: var(--text-dim); font-size: 24px;
+            cursor: pointer; padding: 4px; line-height: 1;
+        }
+        .cart-items { flex: 1; overflow-y: auto; padding: 12px 20px; }
+        .cart-item {
+            display: flex; gap: 12px; padding: 12px 0; border-bottom: 1px solid var(--border);
+            align-items: flex-start;
+        }
+        .cart-item-img {
+            width: 56px; height: 56px; border-radius: 6px; overflow: hidden; flex-shrink: 0;
+            background: var(--surface-raised); display: flex; align-items: center; justify-content: center;
+        }
+        .cart-item-img img { width: 100%; height: 100%; object-fit: contain; }
+        .cart-item-info { flex: 1; min-width: 0; }
+        .cart-item-name { font-size: 13px; font-weight: 500; color: var(--text-bright); }
+        .cart-item-source { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; }
+        .cart-item-price { font-size: 14px; color: var(--green); font-family: var(--font-mono); font-weight: 600; margin-top: 4px; }
+        .cart-qty {
+            display: flex; align-items: center; gap: 2px; flex-shrink: 0;
+        }
+        .cart-qty button {
+            width: 28px; height: 28px; border: 1px solid var(--border); border-radius: 4px;
+            background: var(--surface-raised); color: var(--text); font-size: 16px;
+            cursor: pointer; display: flex; align-items: center; justify-content: center;
+        }
+        .cart-qty span {
+            width: 32px; text-align: center; font-family: var(--font-mono); font-size: 14px;
+            font-weight: 600; color: var(--text-bright);
+        }
+        .cart-remove {
+            background: none; border: none; color: var(--red); font-size: 18px;
+            cursor: pointer; padding: 4px; opacity: 0.7;
+        }
+        .cart-remove:hover { opacity: 1; }
+        .cart-empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
+        .cart-footer {
+            padding: 16px 20px; border-top: 1px solid var(--border);
+            background: var(--surface-raised);
+        }
+        .cart-summary { margin-bottom: 12px; font-size: 13px; }
+        .cart-summary-row {
+            display: flex; justify-content: space-between; padding: 4px 0;
+        }
+        .cart-summary-row.total {
+            font-weight: 700; font-size: 16px; color: var(--text-bright);
+            border-top: 1px solid var(--border); padding-top: 8px; margin-top: 4px;
+        }
+        .cart-summary-row .remaining { color: var(--green); font-family: var(--font-mono); }
+        .cart-summary-row .over { color: var(--red); font-family: var(--font-mono); }
+        .cart-checkout-btn {
+            width: 100%; padding: 14px; background: var(--green); color: #000;
+            border: none; border-radius: 8px; font-weight: 700; font-size: 15px;
+            cursor: pointer; font-family: var(--font-ui); transition: all 0.15s;
+        }
+        .cart-checkout-btn:hover { background: #4ece62; }
+        .cart-checkout-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .cart-note {
+            font-size: 11px; color: var(--text-dim); margin-top: 8px; text-align: center;
+        }
+
+        /* Order Confirmation */
+        .order-confirm {
+            background: var(--surface); border: 2px solid var(--green);
+            border-radius: 12px; padding: 32px; text-align: center; margin-bottom: 20px;
+        }
+        .order-confirm h3 { font-size: 20px; color: var(--green); margin-bottom: 8px; }
+        .order-confirm p { font-size: 14px; color: var(--text-dim); margin-bottom: 4px; }
+        .order-confirm .order-id { font-family: var(--font-mono); color: var(--accent); font-weight: 600; }
+
+        /* Orders List */
+        .order-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px; margin-bottom: 10px;
+        }
+        .order-card-header {
+            display: flex; align-items: center; justify-content: space-between;
+            margin-bottom: 8px;
+        }
+        .order-date { font-size: 12px; color: var(--text-dim); font-family: var(--font-mono); }
+        .order-status {
+            font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 1px;
+            padding: 3px 10px; border-radius: 10px;
+        }
+        .order-status-pending { background: rgba(210,153,34,0.15); color: var(--gold); }
+        .order-status-processing { background: rgba(88,166,255,0.15); color: var(--accent); }
+        .order-status-shipped { background: rgba(63,185,80,0.15); color: var(--green); }
+        .order-status-complete { background: rgba(63,185,80,0.25); color: var(--green); }
+        .order-items-list { font-size: 13px; }
+        .order-items-list li { margin: 2px 0; list-style: none; }
+        .order-items-list li::before { content: '\2022'; color: var(--accent); margin-right: 6px; }
+        .order-total { font-size: 14px; font-weight: 600; color: var(--green); font-family: var(--font-mono); margin-top: 8px; }
+
+        /* Seed Orders */
+        .seed-block {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 8px; padding: 16px;
+        }
+        .seed-block pre {
+            font-family: var(--font-mono); font-size: 12px; line-height: 1.6;
+            color: var(--text); white-space: pre-wrap; word-break: break-word;
+        }
+        .seed-block h4 {
+            font-size: 14px; color: var(--text-bright); margin-bottom: 8px;
+        }
 
         /* Notes */
         .notes-card {
@@ -156,16 +332,6 @@
         }
         .notes-card p { font-size: 14px; line-height: 1.6; white-space: pre-wrap; }
         .notes-empty { color: var(--text-dim); font-style: italic; font-size: 13px; }
-
-        /* Seed Info */
-        .seed-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-        .seed-table th {
-            text-align: left; padding: 8px 10px; color: var(--text-dim);
-            font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;
-            border-bottom: 1px solid var(--border);
-        }
-        .seed-table td { padding: 8px 10px; border-bottom: 1px solid rgba(48,54,61,0.5); }
-        .seed-table td:first-child { font-weight: 600; color: var(--text-bright); }
 
         /* Contact */
         .contact-card {
@@ -182,18 +348,17 @@
         .contact-info a { color: var(--accent); text-decoration: none; }
         .contact-info a:hover { text-decoration: underline; }
 
-        /* Empty state */
-        .empty-state {
-            text-align: center; padding: 40px 20px; color: var(--text-dim);
-        }
-        .empty-state .icon { font-size: 32px; margin-bottom: 8px; opacity: 0.5; }
-        .empty-state p { font-size: 13px; }
+        .empty-state { text-align: center; padding: 40px 20px; color: var(--text-dim); }
 
         @media (max-width: 600px) {
             .login-box { padding: 24px 20px; }
-            .fund-balance { font-size: 32px; }
+            .fund-hero { flex-direction: column; text-align: center; }
+            .fund-hero-bal { font-size: 36px; }
             .card-header { flex-direction: column; align-items: flex-start; }
-            .merch-grid { grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); }
+            .shop-grid { grid-template-columns: repeat(2, 1fr); gap: 8px; }
+            .shop-info { padding: 8px; }
+            .shop-name { font-size: 12px; }
+            .tab-btn { font-size: 11px; padding: 8px 10px; }
         }
     </style>
 </head>
@@ -231,66 +396,115 @@
             </div>
         </div>
 
-        <!-- Fund Balance -->
+        <!-- Fund Balance Hero -->
         <div class="section">
-            <div class="section-title">Grow with M.E. Fund <span>— Your Pioneer Rewards Balance</span></div>
-            <div class="fund-card">
-                <div class="fund-balance" id="fundBal">$0.00</div>
-                <div class="fund-label">Available Balance</div>
-                <div class="fund-note" id="fundNote"></div>
-                <div class="fund-history" id="fundHistory" style="display:none">
-                    <table>
-                        <thead><tr><th>Season</th><th>Units</th><th>Earned</th></tr></thead>
-                        <tbody id="fundHistBody"></tbody>
-                    </table>
+            <div class="fund-hero">
+                <div class="fund-hero-left">
+                    <div class="fund-hero-label">Your Pioneer Rewards Balance</div>
+                    <div class="fund-hero-bal" id="fundBal">$0.00</div>
+                    <div class="fund-hero-note" id="fundNote"></div>
+                    <div class="fund-instructions" id="fundInstructions">
+                        Use your balance to shop Pioneer merchandise below. Add items to your cart, check out, and Kyle will fulfill your order. Balance is updated at season settlement.
+                    </div>
+                    <div class="fund-history" id="fundHistory" style="display:none">
+                        <table>
+                            <thead><tr><th>Season</th><th>Units</th><th>Earned</th></tr></thead>
+                            <tbody id="fundHistBody"></tbody>
+                        </table>
+                    </div>
+                </div>
+                <div class="fund-hero-right">
+                    <button class="fund-shop-btn" onclick="switchTab('shop')">Shop Now</button>
                 </div>
             </div>
         </div>
 
-        <!-- Merchandise -->
-        <div class="section">
-            <div class="section-title">Pioneer Merchandise <span>— Browse &amp; Order</span></div>
-            <div class="merch-category-bar" id="merchCategories"></div>
-            <div class="merch-grid" id="merchGrid">
-                <div class="empty-state" style="grid-column:1/-1">
-                    <div class="icon">&#9733;</div>
-                    <p>Merchandise catalog loading...<br>Check back soon for Pioneer gear.</p>
+        <!-- Tabs -->
+        <div class="tab-bar">
+            <button class="tab-btn active" data-tab="shop" onclick="switchTab('shop')">Shop</button>
+            <button class="tab-btn" data-tab="orders" onclick="switchTab('orders')">My Orders <span class="tab-badge" id="orderBadge" style="display:none">0</span></button>
+            <button class="tab-btn" data-tab="seed" onclick="switchTab('seed')">Seed Orders</button>
+            <button class="tab-btn" data-tab="info" onclick="switchTab('info')">Info</button>
+        </div>
+
+        <!-- Tab: Shop -->
+        <div class="tab-content active" id="tab-shop">
+            <div class="section-title">Pioneer Merchandise <span>— Add to Cart &amp; Redeem Your Balance</span></div>
+            <div class="shop-filters">
+                <button class="shop-source-btn active" data-source="all" onclick="setSource('all',this)">All</button>
+                <button class="shop-source-btn" data-source="4 The Field" onclick="setSource('4 The Field',this)">4 The Field</button>
+                <button class="shop-source-btn" data-source="Tools of Marketing" onclick="setSource('Tools of Marketing',this)">Tools of Marketing</button>
+                <input type="text" class="shop-search" placeholder="Search products..." oninput="shopSearch(this.value)">
+            </div>
+            <div class="cat-pills" id="shopCats"></div>
+            <div class="shop-count" id="shopCount"></div>
+            <div class="shop-grid" id="shopGrid">
+                <div class="empty-state" style="grid-column:1/-1"><p>Loading merchandise...</p></div>
+            </div>
+        </div>
+
+        <!-- Tab: My Orders -->
+        <div class="tab-content" id="tab-orders">
+            <div class="section-title">Your Orders <span>— Purchase History</span></div>
+            <div id="orderConfirm" style="display:none"></div>
+            <div id="ordersList">
+                <div class="empty-state"><p>No orders yet. Shop merchandise and check out to place your first order.</p></div>
+            </div>
+        </div>
+
+        <!-- Tab: Seed Orders -->
+        <div class="tab-content" id="tab-seed">
+            <div class="section-title">Your Seed <span>— 2027 Season</span></div>
+            <div class="seed-block" id="seedBlock">
+                <div class="empty-state"><p>No seed order data available.</p></div>
+            </div>
+        </div>
+
+        <!-- Tab: Info -->
+        <div class="tab-content" id="tab-info">
+            <!-- Notes from Kyle -->
+            <div class="section">
+                <div class="section-title">From Kyle <span>— Notes &amp; Recommendations</span></div>
+                <div class="notes-card" id="kyleNotes"><p class="notes-empty">No notes yet.</p></div>
+            </div>
+
+            <!-- Contact -->
+            <div class="section">
+                <div class="section-title">Your Pioneer Rep</div>
+                <div class="contact-card">
+                    <div class="contact-avatar">KM</div>
+                    <div class="contact-info">
+                        <strong>Kyle McConnell</strong><br>
+                        Pioneer Sales Representative &mdash; Haxtun, CO<br>
+                        <a href="tel:19705711015">970-571-1015</a> &middot;
+                        <a href="mailto:kyle.mcconnell@plantpioneer.com">kyle.mcconnell@plantpioneer.com</a>
+                    </div>
                 </div>
             </div>
         </div>
+    </div>
+</div>
 
-        <!-- Notes from Kyle -->
-        <div class="section">
-            <div class="section-title">From Kyle <span>— Notes &amp; Recommendations</span></div>
-            <div class="notes-card" id="kyleNotes">
-                <p class="notes-empty">No notes yet.</p>
-            </div>
-        </div>
+<!-- Cart FAB -->
+<button class="cart-fab" id="cartFab" onclick="openCart()">
+    &#128722;
+    <div class="cart-fab-badge" id="cartBadge">0</div>
+</button>
 
-        <!-- Seed Info -->
-        <div class="section" id="seedSection" style="display:none">
-            <div class="section-title">Your Seed <span>— Current Season</span></div>
-            <div style="overflow-x:auto">
-                <table class="seed-table">
-                    <thead><tr><th>Product</th><th>Units</th><th>Status</th><th>Notes</th></tr></thead>
-                    <tbody id="seedBody"></tbody>
-                </table>
-            </div>
-        </div>
-
-        <!-- Contact -->
-        <div class="section">
-            <div class="section-title">Your Pioneer Rep</div>
-            <div class="contact-card">
-                <div class="contact-avatar">KM</div>
-                <div class="contact-info">
-                    <strong>Kyle McConnell</strong><br>
-                    Pioneer Sales Representative &mdash; Haxtun, CO<br>
-                    <a href="tel:19705711015">970-571-1015</a> &middot;
-                    <a href="mailto:kyle.mcconnell@plantpioneer.com">kyle.mcconnell@plantpioneer.com</a>
-                </div>
-            </div>
-        </div>
+<!-- Cart Drawer -->
+<div class="cart-overlay" id="cartOverlay" onclick="closeCart()"></div>
+<div class="cart-drawer" id="cartDrawer">
+    <div class="cart-header">
+        <h2>Your Cart</h2>
+        <button class="cart-close" onclick="closeCart()">&times;</button>
+    </div>
+    <div class="cart-items" id="cartItems">
+        <div class="cart-empty">Your cart is empty. Browse merchandise and add items.</div>
+    </div>
+    <div class="cart-footer" id="cartFooter" style="display:none">
+        <div class="cart-summary" id="cartSummary"></div>
+        <button class="cart-checkout-btn" id="checkoutBtn" onclick="checkout()">Place Order</button>
+        <div class="cart-note">Kyle will fulfill your order and reach out with details.</div>
     </div>
 </div>
 
@@ -299,28 +513,28 @@ var AT_BASE = 'app1NuXlsl0KMFbxW';
 var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
 var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
 var AT_MERCH_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
+var AT_ORDER_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Orders');
 var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
 
 var currentCustomer = null;
+var allMerch = [];
+var cart = [];
+var activeSource = 'all';
+var activeCat = 'all';
+var searchQuery = '';
+var fundBalance = 0;
 
 function escHtml(s) {
+    if (!s) return '';
     var d = document.createElement('div');
     d.textContent = s;
     return d.innerHTML;
 }
 
 // === Auth ===
-
-function getSession() {
-    try { return JSON.parse(localStorage.getItem('pioneerCard') || 'null'); }
-    catch(e) { return null; }
-}
-function setSession(data) {
-    try { localStorage.setItem('pioneerCard', JSON.stringify(data)); } catch(e) {}
-}
-function clearSession() {
-    try { localStorage.removeItem('pioneerCard'); } catch(e) {}
-}
+function getSession() { try { return JSON.parse(localStorage.getItem('pioneerCard') || 'null'); } catch(e) { return null; } }
+function setSession(data) { try { localStorage.setItem('pioneerCard', JSON.stringify(data)); } catch(e) {} }
+function clearSession() { try { localStorage.removeItem('pioneerCard'); } catch(e) {} }
 
 function handleLogin(e) {
     e.preventDefault();
@@ -328,22 +542,15 @@ function handleLogin(e) {
     var pw = document.getElementById('loginPw').value;
     document.getElementById('loginErr').style.display = 'none';
     document.getElementById('loginLoad').style.display = 'block';
-
     var filter = encodeURIComponent("LOWER({Email})='" + email.replace(/'/g, "\\'") + "'");
     fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
     .then(function(res) { return res.json(); })
     .then(function(data) {
         document.getElementById('loginLoad').style.display = 'none';
         var records = data.records || [];
-        if (records.length === 0) {
-            document.getElementById('loginErr').style.display = 'block';
-            return;
-        }
+        if (records.length === 0) { document.getElementById('loginErr').style.display = 'block'; return; }
         var cust = records[0];
-        if ((cust.fields.Password || '') !== pw) {
-            document.getElementById('loginErr').style.display = 'block';
-            return;
-        }
+        if ((cust.fields.Password || '') !== pw) { document.getElementById('loginErr').style.display = 'block'; return; }
         setSession({ id: cust.id, token: cust.fields.Token || '' });
         loadCustomer(cust);
         updateLastLogin(cust.id);
@@ -357,10 +564,10 @@ function handleLogin(e) {
 }
 
 function handleLogout() {
-    clearSession();
-    currentCustomer = null;
+    clearSession(); currentCustomer = null; cart = [];
     document.getElementById('customerCard').style.display = 'none';
     document.getElementById('loginSection').style.display = 'flex';
+    document.getElementById('cartFab').style.display = 'none';
 }
 
 function loginByToken(token) {
@@ -371,15 +578,12 @@ function loginByToken(token) {
         var records = data.records || [];
         if (records.length === 0) {
             document.getElementById('loginErr').textContent = 'This link is no longer valid. Please sign in.';
-            document.getElementById('loginErr').style.display = 'block';
-            return;
+            document.getElementById('loginErr').style.display = 'block'; return;
         }
-        var cust = records[0];
-        setSession({ id: cust.id, token: cust.fields.Token || '' });
-        loadCustomer(cust);
-        updateLastLogin(cust.id);
-    })
-    .catch(function() {
+        setSession({ id: records[0].id, token: records[0].fields.Token || '' });
+        loadCustomer(records[0]);
+        updateLastLogin(records[0].id);
+    }).catch(function() {
         document.getElementById('loginErr').textContent = 'Connection error. Try again.';
         document.getElementById('loginErr').style.display = 'block';
     });
@@ -391,41 +595,31 @@ function loginBySession(session) {
     .then(function(res) { return res.json(); })
     .then(function(data) {
         var records = data.records || [];
-        if (records.length === 0) {
-            clearSession();
-            return;
-        }
+        if (records.length === 0) { clearSession(); return; }
         loadCustomer(records[0]);
-    })
-    .catch(function() {
-        clearSession();
-    });
+    }).catch(function() { clearSession(); });
 }
 
 function updateLastLogin(recordId) {
     fetch(AT_CUST_URL + '/' + recordId, {
-        method: 'PATCH',
-        headers: AT_HEADERS,
-        body: JSON.stringify({ fields: { 'LastLogin': new Date().toISOString() } })
+        method: 'PATCH', headers: AT_HEADERS,
+        body: JSON.stringify({ fields: { 'LastLogin': new Date().toISOString().split('T')[0] } })
     }).catch(function() {});
 }
 
-// === Render Customer Card ===
-
+// === Load Customer ===
 function loadCustomer(record) {
     currentCustomer = record;
     var f = record.fields;
-
     document.getElementById('loginSection').style.display = 'none';
     document.getElementById('customerCard').style.display = 'block';
-
     document.getElementById('custName').textContent = f.Name || 'Customer';
     document.getElementById('custFarm').textContent = f.Farm || '';
 
     // Fund balance
-    var bal = parseFloat(f.FundBalance) || 0;
-    document.getElementById('fundBal').textContent = '$' + bal.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
-    document.getElementById('fundNote').textContent = f.FundNote || 'Balance updated at season settlement. Spend at ToGo Ag or direct to a cause of your choice.';
+    fundBalance = parseFloat(f.FundBalance) || 0;
+    document.getElementById('fundBal').textContent = '$' + fundBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+    document.getElementById('fundNote').textContent = f.FundNote || '';
 
     // Fund history
     if (f.FundHistory) {
@@ -435,122 +629,356 @@ function loadCustomer(record) {
                 var tbody = document.getElementById('fundHistBody');
                 tbody.innerHTML = '';
                 hist.forEach(function(h) {
-                    tbody.innerHTML += '<tr><td>' + escHtml(h.season || '') + '</td><td>' + escHtml(h.units || '') + '</td><td style="color:var(--green);">$' + (parseFloat(h.earned) || 0).toLocaleString() + '</td></tr>';
+                    tbody.innerHTML += '<tr><td>' + escHtml(h.season) + '</td><td>' + escHtml(h.units) + '</td><td style="color:var(--green);">$' + (parseFloat(h.earned) || 0).toLocaleString() + '</td></tr>';
                 });
                 document.getElementById('fundHistory').style.display = 'block';
             }
         } catch(e) {}
     }
 
-    // Notes from Kyle
+    // Notes
     if (f.Notes) {
         document.getElementById('kyleNotes').innerHTML = '<p>' + escHtml(f.Notes) + '</p>';
     }
 
-    // Seed orders
+    // Seed orders (stored as formatted text)
     if (f.SeedOrders) {
-        try {
-            var seeds = JSON.parse(f.SeedOrders);
-            if (seeds.length > 0) {
-                var seedBody = document.getElementById('seedBody');
-                seedBody.innerHTML = '';
-                seeds.forEach(function(s) {
-                    seedBody.innerHTML += '<tr><td>' + escHtml(s.product || '') + '</td><td class="num" style="font-family:var(--font-mono)">' + (s.units || '') + '</td><td>' + escHtml(s.status || '') + '</td><td style="color:var(--text-dim);font-size:12px">' + escHtml(s.notes || '') + '</td></tr>';
-                });
-                document.getElementById('seedSection').style.display = 'block';
-            }
-        } catch(e) {}
+        document.getElementById('seedBlock').innerHTML = '<pre>' + escHtml(f.SeedOrders) + '</pre>';
     }
 
-    // Load merchandise
     loadMerchandise();
+    loadOrders();
+}
+
+// === Tabs ===
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(function(b) { b.classList.remove('active'); });
+    document.querySelectorAll('.tab-content').forEach(function(c) { c.classList.remove('active'); });
+    document.querySelector('[data-tab="' + tab + '"]').classList.add('active');
+    document.getElementById('tab-' + tab).classList.add('active');
 }
 
 // === Merchandise ===
-
-var allMerch = [];
-var activeCategory = 'all';
-
 function loadMerchandise() {
-    fetch(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100', { headers: AT_HEADERS })
-    .then(function(res) { return res.json(); })
+    fetchMerchPage(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100', []);
+}
+
+function fetchMerchPage(url, acc) {
+    fetch(url, { headers: AT_HEADERS })
+    .then(function(r) { return r.json(); })
     .then(function(data) {
-        allMerch = (data.records || []).map(function(r) { return r.fields; });
-        if (allMerch.length === 0) {
-            document.getElementById('merchGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><div class="icon">&#9733;</div><p>Merchandise catalog coming soon.<br>Pioneer gear from 4 The Field and Tools of Marketing.</p></div>';
-            return;
+        var records = data.records || [];
+        for (var i = 0; i < records.length; i++) {
+            var item = records[i].fields;
+            item._id = records[i].id;
+            acc.push(item);
         }
-        renderCategories();
-        renderMerch();
-    })
-    .catch(function() {
-        document.getElementById('merchGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p style="color:var(--text-dim)">Merchandise unavailable right now.</p></div>';
+        if (data.offset) {
+            fetchMerchPage(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100&offset=' + data.offset, acc);
+        } else {
+            allMerch = acc;
+            buildShopCats();
+            renderShop();
+        }
+    }).catch(function() {
+        document.getElementById('shopGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>Merchandise unavailable right now.</p></div>';
     });
 }
 
-function renderCategories() {
+function getFilteredMerch() {
+    return allMerch.filter(function(m) {
+        if (activeSource !== 'all' && m.Source !== activeSource) return false;
+        if (activeCat !== 'all' && m.Category !== activeCat) return false;
+        if (searchQuery) {
+            var q = searchQuery.toLowerCase();
+            var name = (m.Name || '').toLowerCase();
+            var cat = (m.Category || '').toLowerCase();
+            var sku = (m.SKU || '').toLowerCase();
+            if (name.indexOf(q) === -1 && cat.indexOf(q) === -1 && sku.indexOf(q) === -1) return false;
+        }
+        return true;
+    });
+}
+
+function buildShopCats() {
     var cats = {};
-    allMerch.forEach(function(m) { if (m.Category) cats[m.Category] = true; });
-    var catList = Object.keys(cats).sort();
-    var bar = document.getElementById('merchCategories');
-    var html = '<button class="merch-cat-pill active" onclick="filterMerch(\'all\',this)">All</button>';
-    catList.forEach(function(c) {
-        html += '<button class="merch-cat-pill" onclick="filterMerch(\'' + escHtml(c) + '\',this)">' + escHtml(c) + '</button>';
+    allMerch.forEach(function(m) {
+        if (activeSource !== 'all' && m.Source !== activeSource) return;
+        if (m.Category) cats[m.Category] = (cats[m.Category] || 0) + 1;
     });
-    bar.innerHTML = html;
+    var el = document.getElementById('shopCats');
+    var html = '<button class="cat-pill' + (activeCat === 'all' ? ' active' : '') + '" onclick="setCat(\'all\',this)">All</button>';
+    Object.keys(cats).sort().forEach(function(c) {
+        html += '<button class="cat-pill' + (activeCat === c ? ' active' : '') + '" onclick="setCat(\'' + escHtml(c).replace(/'/g, "\\'") + '\',this)">' + escHtml(c) + ' <span style="opacity:0.5">(' + cats[c] + ')</span></button>';
+    });
+    el.innerHTML = html;
 }
 
-function filterMerch(cat, btn) {
-    activeCategory = cat;
-    document.querySelectorAll('.merch-cat-pill').forEach(function(p) { p.classList.remove('active'); });
-    if (btn) btn.classList.add('active');
-    renderMerch();
+function setSource(src, btn) {
+    activeSource = src; activeCat = 'all'; searchQuery = '';
+    document.querySelectorAll('.shop-source-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    buildShopCats();
+    renderShop();
 }
 
-function renderMerch() {
-    var grid = document.getElementById('merchGrid');
-    var filtered = activeCategory === 'all' ? allMerch : allMerch.filter(function(m) { return m.Category === activeCategory; });
+function setCat(cat) {
+    activeCat = cat;
+    document.querySelectorAll('.cat-pill').forEach(function(p) { p.classList.remove('active'); });
+    event.target.classList.add('active');
+    renderShop();
+}
+
+function shopSearch(q) {
+    searchQuery = q;
+    renderShop();
+}
+
+function renderShop() {
+    var filtered = getFilteredMerch();
+    document.getElementById('shopCount').innerHTML = '<strong>' + filtered.length + '</strong> product' + (filtered.length !== 1 ? 's' : '');
 
     if (filtered.length === 0) {
-        grid.innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>No items in this category.</p></div>';
+        document.getElementById('shopGrid').innerHTML = '<div class="empty-state" style="grid-column:1/-1"><p>No products match your filters.</p></div>';
         return;
     }
 
     var html = '';
     filtered.forEach(function(m) {
-        html += '<div class="merch-card">';
-        if (m.ImageURL) {
-            html += '<div class="merch-img"><img src="' + escHtml(m.ImageURL) + '" alt="' + escHtml(m.Name || '') + '" loading="lazy"></div>';
-        } else {
-            html += '<div class="merch-img">No image</div>';
+        var inCart = cart.find(function(c) { return c._id === m._id; });
+        var priceStr = m.Price ? '$' + parseFloat(m.Price).toFixed(2) : '';
+        var imgHtml = m.ImageURL
+            ? '<img src="' + escHtml(m.ImageURL) + '" alt="' + escHtml(m.Name) + '" loading="lazy" onerror="this.parentElement.textContent=\'No image\'">'
+            : 'No image';
+
+        html += '<div class="shop-card">';
+        html += '<div class="shop-img">' + imgHtml + '</div>';
+        html += '<div class="shop-info">';
+        html += '<div class="shop-name">' + escHtml(m.Name || 'Product') + '</div>';
+        html += '<div class="shop-meta">' + escHtml(m.Source || '') + (m.Category ? ' &middot; ' + escHtml(m.Category) : '') + '</div>';
+        html += '<div class="shop-bottom">';
+        html += '<div class="shop-price">' + priceStr + '</div>';
+        if (m.Price) {
+            html += '<button class="shop-add-btn' + (inCart ? ' in-cart' : '') + '" onclick="addToCart(\'' + m._id + '\')">' + (inCart ? 'In Cart (' + inCart.qty + ')' : 'Add to Cart') + '</button>';
+        } else if (m.URL) {
+            html += '<a href="' + escHtml(m.URL) + '" target="_blank" rel="noopener" class="shop-add-btn" style="text-decoration:none;text-align:center">View</a>';
         }
-        html += '<div class="merch-info">';
-        if (m.URL) {
-            html += '<a href="' + escHtml(m.URL) + '" target="_blank" rel="noopener" style="color:var(--text-bright);text-decoration:none"><div class="merch-name">' + escHtml(m.Name || 'Item') + '</div></a>';
-        } else {
-            html += '<div class="merch-name">' + escHtml(m.Name || 'Item') + '</div>';
-        }
-        if (m.Price) html += '<div class="merch-price">$' + parseFloat(m.Price).toFixed(2) + '</div>';
-        if (m.Source) html += '<div class="merch-source">' + escHtml(m.Source) + '</div>';
-        html += '</div></div>';
+        html += '</div></div></div>';
     });
-    grid.innerHTML = html;
+    document.getElementById('shopGrid').innerHTML = html;
+}
+
+// === Cart ===
+function addToCart(id) {
+    var item = allMerch.find(function(m) { return m._id === id; });
+    if (!item || !item.Price) return;
+    var existing = cart.find(function(c) { return c._id === id; });
+    if (existing) {
+        existing.qty++;
+    } else {
+        cart.push({ _id: id, Name: item.Name, Price: parseFloat(item.Price), ImageURL: item.ImageURL || '', Source: item.Source || '', qty: 1 });
+    }
+    updateCartUI();
+    renderShop();
+}
+
+function removeFromCart(id) {
+    cart = cart.filter(function(c) { return c._id !== id; });
+    updateCartUI();
+    renderShop();
+}
+
+function changeQty(id, delta) {
+    var item = cart.find(function(c) { return c._id === id; });
+    if (!item) return;
+    item.qty += delta;
+    if (item.qty <= 0) { removeFromCart(id); return; }
+    updateCartUI();
+    renderShop();
+}
+
+function getCartTotal() {
+    return cart.reduce(function(s, c) { return s + (c.Price * c.qty); }, 0);
+}
+
+function updateCartUI() {
+    var count = cart.reduce(function(s, c) { return s + c.qty; }, 0);
+    var total = getCartTotal();
+    var fab = document.getElementById('cartFab');
+    fab.style.display = count > 0 ? 'flex' : 'none';
+    document.getElementById('cartBadge').textContent = count;
+
+    // Cart items
+    var itemsEl = document.getElementById('cartItems');
+    var footerEl = document.getElementById('cartFooter');
+    if (count === 0) {
+        itemsEl.innerHTML = '<div class="cart-empty">Your cart is empty. Browse merchandise and add items.</div>';
+        footerEl.style.display = 'none';
+        return;
+    }
+
+    var html = '';
+    cart.forEach(function(c) {
+        html += '<div class="cart-item">';
+        html += '<div class="cart-item-img">';
+        if (c.ImageURL) html += '<img src="' + escHtml(c.ImageURL) + '" alt="">';
+        html += '</div>';
+        html += '<div class="cart-item-info">';
+        html += '<div class="cart-item-name">' + escHtml(c.Name) + '</div>';
+        html += '<div class="cart-item-source">' + escHtml(c.Source) + '</div>';
+        html += '<div class="cart-item-price">$' + (c.Price * c.qty).toFixed(2) + '</div>';
+        html += '</div>';
+        html += '<div class="cart-qty">';
+        html += '<button onclick="changeQty(\'' + c._id + '\',-1)">&minus;</button>';
+        html += '<span>' + c.qty + '</span>';
+        html += '<button onclick="changeQty(\'' + c._id + '\',1)">+</button>';
+        html += '</div>';
+        html += '<button class="cart-remove" onclick="removeFromCart(\'' + c._id + '\')" title="Remove">&times;</button>';
+        html += '</div>';
+    });
+    itemsEl.innerHTML = html;
+
+    // Summary
+    var remaining = fundBalance - total;
+    var summaryHtml = '';
+    summaryHtml += '<div class="cart-summary-row"><span>Fund Balance</span><span class="remaining">$' + fundBalance.toFixed(2) + '</span></div>';
+    summaryHtml += '<div class="cart-summary-row total"><span>Cart Total</span><span>$' + total.toFixed(2) + '</span></div>';
+    summaryHtml += '<div class="cart-summary-row"><span>Remaining Balance</span><span class="' + (remaining >= 0 ? 'remaining' : 'over') + '">$' + remaining.toFixed(2) + '</span></div>';
+    if (remaining < 0) {
+        summaryHtml += '<div style="font-size:11px;color:var(--gold);margin-top:4px">Cart exceeds balance &mdash; Kyle will invoice the difference.</div>';
+    }
+    document.getElementById('cartSummary').innerHTML = summaryHtml;
+    document.getElementById('checkoutBtn').textContent = 'Place Order — $' + total.toFixed(2);
+    footerEl.style.display = 'block';
+}
+
+function openCart() {
+    document.getElementById('cartDrawer').classList.add('open');
+    document.getElementById('cartOverlay').classList.add('open');
+    updateCartUI();
+}
+
+function closeCart() {
+    document.getElementById('cartDrawer').classList.remove('open');
+    document.getElementById('cartOverlay').classList.remove('open');
+}
+
+// === Checkout ===
+function checkout() {
+    if (cart.length === 0) return;
+    var btn = document.getElementById('checkoutBtn');
+    btn.disabled = true;
+    btn.textContent = 'Placing order...';
+
+    var total = getCartTotal();
+    var itemsSummary = cart.map(function(c) {
+        return c.Name + ' x' + c.qty + ' — $' + (c.Price * c.qty).toFixed(2);
+    }).join('\n');
+
+    var orderData = {
+        fields: {
+            Customer: currentCustomer.fields.Name || '',
+            CustomerRecordId: currentCustomer.id,
+            Items: itemsSummary,
+            ItemsJSON: JSON.stringify(cart.map(function(c) { return { name: c.Name, qty: c.qty, price: c.Price, source: c.Source }; })),
+            Total: total,
+            Status: 'Pending',
+            OrderDate: new Date().toISOString().split('T')[0],
+            Notes: ''
+        }
+    };
+
+    fetch(AT_ORDER_URL, {
+        method: 'POST', headers: AT_HEADERS,
+        body: JSON.stringify({ records: [orderData] })
+    })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var newBal = fundBalance - total;
+        if (newBal < 0) newBal = 0;
+
+        // Update customer balance
+        fetch(AT_CUST_URL + '/' + currentCustomer.id, {
+            method: 'PATCH', headers: AT_HEADERS,
+            body: JSON.stringify({ fields: { FundBalance: newBal } })
+        }).catch(function() {});
+
+        fundBalance = newBal;
+        document.getElementById('fundBal').textContent = '$' + fundBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+        // Show confirmation
+        var orderId = data.records && data.records[0] ? data.records[0].id : '';
+        document.getElementById('orderConfirm').innerHTML = '<div class="order-confirm"><h3>&#10003; Order Placed!</h3><p>Your order has been submitted. Kyle will reach out to fulfill it.</p><p class="order-id">' + orderId + '</p><p style="margin-top:8px">Items: ' + cart.length + ' &middot; Total: $' + total.toFixed(2) + '</p></div>';
+        document.getElementById('orderConfirm').style.display = 'block';
+
+        cart = [];
+        closeCart();
+        updateCartUI();
+        renderShop();
+        switchTab('orders');
+        loadOrders();
+    })
+    .catch(function(err) {
+        btn.disabled = false;
+        btn.textContent = 'Place Order — $' + total.toFixed(2);
+        alert('Order failed. Please try again or contact Kyle.');
+    });
+}
+
+// === Orders ===
+function loadOrders() {
+    if (!currentCustomer) return;
+    var filter = encodeURIComponent("{CustomerRecordId}='" + currentCustomer.id + "'");
+    fetch(AT_ORDER_URL + '?filterByFormula=' + filter + '&sort%5B0%5D%5Bfield%5D=OrderDate&sort%5B0%5D%5Bdirection%5D=desc', { headers: AT_HEADERS })
+    .then(function(res) { return res.json(); })
+    .then(function(data) {
+        var records = data.records || [];
+        var pending = records.filter(function(r) { return r.fields.Status === 'Pending' || r.fields.Status === 'Processing'; });
+        var badge = document.getElementById('orderBadge');
+        if (pending.length > 0) {
+            badge.textContent = pending.length;
+            badge.style.display = 'inline-block';
+        } else {
+            badge.style.display = 'none';
+        }
+
+        if (records.length === 0) {
+            document.getElementById('ordersList').innerHTML = '<div class="empty-state"><p>No orders yet. Shop merchandise and check out to place your first order.</p></div>';
+            return;
+        }
+
+        var html = '';
+        records.forEach(function(r) {
+            var f = r.fields;
+            var statusClass = 'order-status-' + (f.Status || 'pending').toLowerCase();
+            html += '<div class="order-card">';
+            html += '<div class="order-card-header">';
+            html += '<div class="order-date">' + (f.OrderDate || '') + '</div>';
+            html += '<span class="order-status ' + statusClass + '">' + escHtml(f.Status || 'Pending') + '</span>';
+            html += '</div>';
+            html += '<ul class="order-items-list">';
+            (f.Items || '').split('\n').forEach(function(line) {
+                if (line.trim()) html += '<li>' + escHtml(line.trim()) + '</li>';
+            });
+            html += '</ul>';
+            html += '<div class="order-total">Total: $' + (parseFloat(f.Total) || 0).toFixed(2) + '</div>';
+            if (f.FulfillmentNotes) html += '<div style="font-size:12px;color:var(--text-dim);margin-top:6px;font-style:italic">' + escHtml(f.FulfillmentNotes) + '</div>';
+            html += '</div>';
+        });
+        document.getElementById('ordersList').innerHTML = html;
+    }).catch(function() {});
 }
 
 // === Init ===
-
 (function() {
     var params = new URLSearchParams(window.location.search);
     var token = params.get('k');
-
     if (token) {
         window.history.replaceState({}, '', window.location.pathname);
         loginByToken(token);
     } else {
         var session = getSession();
-        if (session && session.id) {
-            loginBySession(session);
-        }
+        if (session && session.id) loginBySession(session);
     }
 })();
 </script>
