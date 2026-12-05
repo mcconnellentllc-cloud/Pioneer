@@ -374,11 +374,14 @@ async function scrapeProductList(page, category) {
 
         // Fallback
         if (items.length === 0) {
+            const navPages = ['about', 'contact', 'account', 'login', 'register', 'faq', 'help', 'privacy', 'terms', 'go-custom', 'gocustom', 'custom'];
             const links = document.querySelectorAll('a[href*="product"], a[href*="item"], a[href*="Item"], a[href*=".htm"]');
             for (const link of links) {
                 const href = link.getAttribute('href');
                 if (!href || seen.has(href)) continue;
                 if (href.includes('/Group/') || href.includes('/cart') || href.includes('/checkout')) continue;
+                const hrefLower = href.toLowerCase();
+                if (navPages.some(n => hrefLower.includes(n))) continue;
                 const img = link.querySelector('img');
                 const text = link.textContent.trim();
                 if (!img && !text) continue;
