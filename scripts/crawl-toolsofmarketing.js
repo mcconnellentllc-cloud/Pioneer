@@ -226,12 +226,13 @@ async function crawlCatalog() {
             console.log(`\n  Crawling: ${cat.name}`);
             try {
                 await page.goto(cat.href, { waitUntil: 'networkidle', timeout: 30000 });
-                await sleep(2000);
+                await sleep(1000);
 
                 // Handle pagination
                 let pageNum = 1;
                 let totalForCat = 0;
                 while (true) {
+                    const prevCount = totalForCat;
                     const pageProducts = await scrapeProductList(page, cat.name);
                     for (const p of pageProducts) {
                         if (!products.find(x => x.URL === p.URL || (x.SKU && x.SKU === p.SKU))) {
@@ -240,13 +241,16 @@ async function crawlCatalog() {
                         }
                     }
 
+                    // Stop if this page added nothing new
+                    if (totalForCat === prevCount && pageNum > 1) break;
+
                     // Check for next page
                     const nextLink = page.locator('a:has-text("Next"), a:has-text(">>"), a[class*="next"], [class*="next-page"]').first();
-                    if (await nextLink.count() > 0 && pageNum < 20) {
+                    if (await nextLink.count() > 0 && pageNum < 10) {
                         try {
                             await nextLink.click();
                             await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-                            await sleep(1500);
+                            await sleep(1000);
                             pageNum++;
                         } catch (e) {
                             break;
@@ -269,8 +273,8 @@ async function crawlCatalog() {
             if (!p.URL) continue;
             try {
                 const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
-                await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
-                await sleep(1000);
+                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 15000 });
+                await sleep(500);
 
                 const detail = await page.evaluate(() => {
                     const name = document.querySelector('h1, h2, .product-name, .product-title, [class*="item-name"], [class*="ItemName"]');
