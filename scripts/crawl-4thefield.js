@@ -227,7 +227,7 @@ async function crawlCatalog() {
 }
 
 async function scrapeProductList(page, category) {
-    return page.evaluate((cat, siteUrl) => {
+    return page.evaluate(({ cat, siteUrl }) => {
         const items = [];
         function absUrl(href) {
             if (!href) return '';
@@ -235,7 +235,6 @@ async function scrapeProductList(page, category) {
             return siteUrl + (href.startsWith('/') ? '' : '/') + href;
         }
 
-        // Try common product card selectors
         const cards = document.querySelectorAll(
             '.product-card, .product-item, .product, [class*="product-list"] > *, .grid-item, .item-cell, [class*="ProductCard"]'
         );
@@ -268,7 +267,6 @@ async function scrapeProductList(page, category) {
             });
         }
 
-        // Fallback: find product links with images
         if (items.length === 0) {
             const links = document.querySelectorAll('a[href*="/product"], a[href*="/item"], a[href*="/store/"]');
             for (const link of links) {
@@ -290,7 +288,7 @@ async function scrapeProductList(page, category) {
         }
 
         return items;
-    }, category, SITE);
+    }, { cat: category, siteUrl: SITE });
 }
 
 async function main() {

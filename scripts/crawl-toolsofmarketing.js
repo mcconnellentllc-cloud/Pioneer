@@ -326,7 +326,7 @@ async function crawlCatalog() {
 }
 
 async function scrapeProductList(page, category) {
-    return page.evaluate((cat, siteUrl) => {
+    return page.evaluate(({ cat, siteUrl }) => {
         const items = [];
         const seen = new Set();
         function absUrl(href) {
@@ -397,7 +397,7 @@ async function scrapeProductList(page, category) {
         }
 
         return items;
-    }, category, SITE);
+    }, { cat: category, siteUrl: SITE });
 }
 
 async function main() {
