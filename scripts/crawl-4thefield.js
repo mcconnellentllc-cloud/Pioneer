@@ -176,13 +176,12 @@ async function crawlCatalog() {
                 await sleep(1000);
 
                 const detail = await page.evaluate(() => {
-                    const name = document.querySelector('h1, .product-title, .product-name');
-                    const price = document.querySelector('.price, .product-price, [class*="price"]');
-                    const sku = document.querySelector('[class*="sku"], [class*="SKU"], .product-code');
-                    const desc = document.querySelector('.product-description, .description, [class*="description"]');
-                    const img = document.querySelector('.product-image img, .product-gallery img, .main-image img');
+                    const name = document.querySelector('h1, .product-title, .product-name, [class*="ProductName"], [class*="product-name"]');
+                    const price = document.querySelector('.price, .product-price, [class*="price"], [class*="Price"]');
+                    const sku = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, [class*="item-number"]');
+                    const desc = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
+                    const img = document.querySelector('.product-image img, .product-gallery img, .main-image img, [class*="product"] img, img[class*="product"]');
 
-                    // Try to find price in any text that looks like $XX.XX
                     let priceText = price ? price.textContent.trim() : '';
                     if (!priceText) {
                         const allText = document.body.innerText;
@@ -190,8 +189,14 @@ async function crawlCatalog() {
                         if (priceMatch) priceText = priceMatch[0];
                     }
 
+                    // Fall back to page title for name
+                    let nameText = name ? name.textContent.trim() : '';
+                    if (!nameText || nameText === 'Product') {
+                        nameText = document.title.replace(/\s*[-|].*$/, '').trim();
+                    }
+
                     return {
-                        name: name ? name.textContent.trim() : '',
+                        name: nameText,
                         price: priceText,
                         sku: sku ? sku.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '') : '',
                         description: desc ? desc.textContent.trim().substring(0, 500) : '',
@@ -222,8 +227,14 @@ async function crawlCatalog() {
 }
 
 async function scrapeProductList(page, category) {
-    return page.evaluate((cat) => {
+    return page.evaluate((cat, siteUrl) => {
         const items = [];
+        function absUrl(href) {
+            if (!href) return '';
+            if (href.startsWith('http')) return href;
+            return siteUrl + (href.startsWith('/') ? '' : '/') + href;
+        }
+
         // Try common product card selectors
         const cards = document.querySelectorAll(
             '.product-card, .product-item, .product, [class*="product-list"] > *, .grid-item, .item-cell, [class*="ProductCard"]'
@@ -243,9 +254,11 @@ async function scrapeProductList(page, category) {
                 if (m) priceVal = m[0];
             }
 
+            const nameText = name ? name.textContent.trim() : (img ? img.alt || '' : '');
+
             items.push({
-                Name: name ? name.textContent.trim() : (img ? img.alt || '' : ''),
-                URL: link ? link.getAttribute('href') : '',
+                Name: nameText || 'Product',
+                URL: link ? absUrl(link.getAttribute('href')) : '',
                 ImageURL: img ? img.src : '',
                 Price: priceVal ? parseFloat(priceVal.replace(/[$,]/g, '')) : null,
                 Category: cat || 'Featured',
@@ -255,7 +268,7 @@ async function scrapeProductList(page, category) {
             });
         }
 
-        // Fallback: if no cards found, try to find product links with images
+        // Fallback: find product links with images
         if (items.length === 0) {
             const links = document.querySelectorAll('a[href*="/product"], a[href*="/item"], a[href*="/store/"]');
             for (const link of links) {
@@ -264,8 +277,8 @@ async function scrapeProductList(page, category) {
                 const href = link.getAttribute('href');
                 if (href.includes('/cart') || href.includes('/checkout') || href.includes('/catalog')) continue;
                 items.push({
-                    Name: img.alt || link.textContent.trim() || '',
-                    URL: href,
+                    Name: img.alt || link.textContent.trim() || 'Product',
+                    URL: absUrl(href),
                     ImageURL: img.src || '',
                     Price: null,
                     Category: cat || 'Featured',
@@ -277,7 +290,7 @@ async function scrapeProductList(page, category) {
         }
 
         return items;
-    }, category);
+    }, category, SITE);
 }
 
 async function main() {

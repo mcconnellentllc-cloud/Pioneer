@@ -285,8 +285,13 @@ async function crawlCatalog() {
                         if (m) priceText = m[0];
                     }
 
+                    let nameText = name ? name.textContent.trim() : '';
+                    if (!nameText || nameText === 'Product') {
+                        nameText = document.title.replace(/\s*[-|].*$/, '').trim();
+                    }
+
                     return {
-                        name: name ? name.textContent.trim() : '',
+                        name: nameText,
                         price: priceText,
                         sku: sku ? sku.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '') : '',
                         description: desc ? desc.textContent.trim().substring(0, 500) : '',
@@ -317,11 +322,15 @@ async function crawlCatalog() {
 }
 
 async function scrapeProductList(page, category) {
-    return page.evaluate((cat) => {
+    return page.evaluate((cat, siteUrl) => {
         const items = [];
         const seen = new Set();
+        function absUrl(href) {
+            if (!href) return '';
+            if (href.startsWith('http')) return href;
+            return siteUrl + (href.startsWith('/') ? '' : '/') + href;
+        }
 
-        // Broad selector: any container that looks like a product listing item
         const cards = document.querySelectorAll(
             '.product, .product-card, .product-item, [class*="product-list"] > *, ' +
             '.grid-item, .item-cell, td[class*="product"], .category-product, ' +
@@ -349,7 +358,7 @@ async function scrapeProductList(page, category) {
 
             items.push({
                 Name: name ? name.textContent.trim() : (img ? img.alt || '' : ''),
-                URL: href,
+                URL: absUrl(href),
                 ImageURL: img ? img.src : '',
                 Price: priceVal ? parseFloat(priceVal.replace(/[$,]/g, '')) : null,
                 Category: cat || '',
@@ -359,13 +368,12 @@ async function scrapeProductList(page, category) {
             });
         }
 
-        // Fallback: find any links with images that look like product links
+        // Fallback
         if (items.length === 0) {
             const links = document.querySelectorAll('a[href*="product"], a[href*="item"], a[href*="Item"], a[href*=".htm"]');
             for (const link of links) {
                 const href = link.getAttribute('href');
                 if (!href || seen.has(href)) continue;
-                // Skip navigation/group links
                 if (href.includes('/Group/') || href.includes('/cart') || href.includes('/checkout')) continue;
                 const img = link.querySelector('img');
                 const text = link.textContent.trim();
@@ -373,7 +381,7 @@ async function scrapeProductList(page, category) {
                 seen.add(href);
                 items.push({
                     Name: img ? (img.alt || text || '') : text,
-                    URL: href,
+                    URL: absUrl(href),
                     ImageURL: img ? img.src : '',
                     Price: null,
                     Category: cat || '',
@@ -385,7 +393,7 @@ async function scrapeProductList(page, category) {
         }
 
         return items;
-    }, category);
+    }, category, SITE);
 }
 
 async function main() {
