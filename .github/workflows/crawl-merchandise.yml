@@ -2,8 +2,10 @@ name: Crawl Pioneer Merchandise
 
 on:
   schedule:
-    # Run weekly on Monday at 6 AM UTC (midnight MST)
-    - cron: '0 6 * * 1'
+    # Monday morning 6 AM MST (1 PM UTC)
+    - cron: '0 13 * * 1'
+    # Thursday afternoon 1 PM MST (8 PM UTC)
+    - cron: '0 20 * * 4'
   workflow_dispatch:
     inputs:
       source:
