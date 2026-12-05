@@ -102,12 +102,7 @@ async function upsertProducts(products, existing) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
-// Known categories from the sidebar
-const CATEGORIES = [
-    'Pioneer Corn', 'Sorghum', 'Z-Series', 'Event Items',
-    'Hats/Gloves', 'Household', "Men's", "Ladies'",
-    'Tools', 'Youth', 'Gift Certificates', 'Closeout'
-];
+// Categories will be discovered from page links after login
 
 async function login(page) {
     console.log('Logging in...');
@@ -203,43 +198,65 @@ async function crawlCatalog() {
     try {
         await login(page);
 
-        // Navigate category by category
-        for (const catName of CATEGORIES) {
-            console.log(`  Crawling: ${catName}`);
-            try {
-                // Click the category link in the sidebar
-                const link = page.locator(`a:has-text("${catName}")`).first();
-                if (await link.count() === 0) {
-                    console.log(`    Category not found: ${catName}`);
-                    continue;
+        // Discover category URLs from page links (pattern: /Group/Name-ID.htm)
+        const categoryLinks = await page.evaluate((site) => {
+            const links = [];
+            const seen = new Set();
+            const anchors = document.querySelectorAll('a[href*="/Group/"]');
+            for (const a of anchors) {
+                const href = a.getAttribute('href');
+                const text = a.textContent.trim();
+                if (!href || !text || seen.has(href)) continue;
+                if (href.match(/\/Group\/.*\.htm/i)) {
+                    seen.add(href);
+                    const fullUrl = href.startsWith('http') ? href : site + href;
+                    links.push({ href: fullUrl, name: text });
                 }
-                await link.click();
-                await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-                await sleep(1500);
+            }
+            return links;
+        }, SITE);
+
+        console.log(`  Found ${categoryLinks.length} categories:`);
+        for (const c of categoryLinks) {
+            console.log(`    ${c.name} → ${c.href}`);
+        }
+
+        // Navigate to each category by URL (not clicking)
+        for (const cat of categoryLinks) {
+            console.log(`\n  Crawling: ${cat.name}`);
+            try {
+                await page.goto(cat.href, { waitUntil: 'networkidle', timeout: 30000 });
+                await sleep(2000);
 
                 // Handle pagination
                 let pageNum = 1;
+                let totalForCat = 0;
                 while (true) {
-                    const pageProducts = await scrapeProductList(page, catName);
+                    const pageProducts = await scrapeProductList(page, cat.name);
                     for (const p of pageProducts) {
                         if (!products.find(x => x.URL === p.URL || (x.SKU && x.SKU === p.SKU))) {
                             products.push(p);
+                            totalForCat++;
                         }
                     }
 
                     // Check for next page
-                    const nextLink = page.locator('a:has-text("Next"), a:has-text(">>"), .pagination a.next, [class*="next-page"]').first();
+                    const nextLink = page.locator('a:has-text("Next"), a:has-text(">>"), a[class*="next"], [class*="next-page"]').first();
                     if (await nextLink.count() > 0 && pageNum < 20) {
-                        await nextLink.click();
-                        await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
-                        await sleep(1000);
-                        pageNum++;
+                        try {
+                            await nextLink.click();
+                            await page.waitForLoadState('networkidle', { timeout: 15000 }).catch(() => {});
+                            await sleep(1500);
+                            pageNum++;
+                        } catch (e) {
+                            break;
+                        }
                     } else {
                         break;
                     }
                 }
 
-                console.log(`    Found ${pageProducts?.length || 0} products`);
+                console.log(`    Found ${totalForCat} products (${pageNum} pages)`);
             } catch (err) {
                 console.log(`    Error: ${err.message}`);
             }
@@ -256,11 +273,11 @@ async function crawlCatalog() {
                 await sleep(1000);
 
                 const detail = await page.evaluate(() => {
-                    const name = document.querySelector('h1, h2.product-name, .product-title');
-                    const price = document.querySelector('.price, .product-price, [class*="price"]');
-                    const sku = document.querySelector('[class*="sku"], .product-code, .item-number');
-                    const desc = document.querySelector('.product-description, .description');
-                    const img = document.querySelector('.product-image img, .main-image img, .gallery img');
+                    const name = document.querySelector('h1, h2, .product-name, .product-title, [class*="item-name"], [class*="ItemName"]');
+                    const price = document.querySelector('.price, .product-price, [class*="price"], [class*="Price"]');
+                    const sku = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, .item-number, [class*="ItemNumber"]');
+                    const desc = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
+                    const img = document.querySelector('.product-image img, .main-image img, .gallery img, [class*="item-image"] img, [class*="ItemImage"] img, img[class*="product"]');
 
                     let priceText = price ? price.textContent.trim() : '';
                     if (!priceText) {
@@ -302,17 +319,27 @@ async function crawlCatalog() {
 async function scrapeProductList(page, category) {
     return page.evaluate((cat) => {
         const items = [];
+        const seen = new Set();
+
+        // Broad selector: any container that looks like a product listing item
         const cards = document.querySelectorAll(
-            '.product, .product-card, .product-item, [class*="product-list"] > *, .grid-item, .item-cell, td[class*="product"], .category-product'
+            '.product, .product-card, .product-item, [class*="product-list"] > *, ' +
+            '.grid-item, .item-cell, td[class*="product"], .category-product, ' +
+            '[class*="Item"], [class*="item-row"], [class*="ItemRow"], ' +
+            'table.items tr, .items-list > *, [class*="group-item"]'
         );
 
         for (const card of cards) {
             const link = card.querySelector('a[href]');
             const img = card.querySelector('img');
-            const name = card.querySelector('h2, h3, h4, .product-name, .name, strong');
-            const price = card.querySelector('.price, [class*="price"]');
+            const name = card.querySelector('h2, h3, h4, .product-name, .name, strong, [class*="ItemName"], [class*="item-name"]');
+            const price = card.querySelector('.price, [class*="price"], [class*="Price"]');
 
             if (!link && !img && !name) continue;
+
+            const href = link ? link.getAttribute('href') : '';
+            if (href && seen.has(href)) continue;
+            if (href) seen.add(href);
 
             let priceVal = '';
             if (price) {
@@ -322,7 +349,7 @@ async function scrapeProductList(page, category) {
 
             items.push({
                 Name: name ? name.textContent.trim() : (img ? img.alt || '' : ''),
-                URL: link ? link.getAttribute('href') : '',
+                URL: href,
                 ImageURL: img ? img.src : '',
                 Price: priceVal ? parseFloat(priceVal.replace(/[$,]/g, '')) : null,
                 Category: cat || '',
@@ -332,16 +359,22 @@ async function scrapeProductList(page, category) {
             });
         }
 
-        // Fallback
+        // Fallback: find any links with images that look like product links
         if (items.length === 0) {
-            const links = document.querySelectorAll('a[href*="product"], a[href*="item"]');
+            const links = document.querySelectorAll('a[href*="product"], a[href*="item"], a[href*="Item"], a[href*=".htm"]');
             for (const link of links) {
+                const href = link.getAttribute('href');
+                if (!href || seen.has(href)) continue;
+                // Skip navigation/group links
+                if (href.includes('/Group/') || href.includes('/cart') || href.includes('/checkout')) continue;
                 const img = link.querySelector('img');
-                if (!img) continue;
+                const text = link.textContent.trim();
+                if (!img && !text) continue;
+                seen.add(href);
                 items.push({
-                    Name: img.alt || link.textContent.trim() || '',
-                    URL: link.getAttribute('href'),
-                    ImageURL: img.src || '',
+                    Name: img ? (img.alt || text || '') : text,
+                    URL: href,
+                    ImageURL: img ? img.src : '',
                     Price: null,
                     Category: cat || '',
                     SKU: '',
