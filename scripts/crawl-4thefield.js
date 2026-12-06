@@ -192,16 +192,27 @@ async function crawlCatalog() {
 
                 const detail = await page.evaluate(() => {
                     const name = document.querySelector('h1, .product-title, .product-name, [class*="ProductName"], [class*="product-name"]');
-                    const price = document.querySelector('.price, .product-price, [class*="price"], [class*="Price"]');
                     const sku = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, [class*="item-number"]');
                     const desc = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
                     const img = document.querySelector('.product-image img, .product-gallery img, .main-image img, [class*="product"] img, img[class*="product"]');
 
-                    let priceText = price ? price.textContent.trim() : '';
+                    // Find ALL prices on page, pick the highest (actual product price, not shipping/add-on)
+                    let priceText = '';
+                    let bestPrice = 0;
+                    const allPriceEls = document.querySelectorAll('.price, .product-price, [class*="price"], [class*="Price"]');
+                    for (const el of allPriceEls) {
+                        const m = el.textContent.match(/\$\s*([\d,]+\.?\d*)/);
+                        if (m) {
+                            const val = parseFloat(m[1].replace(/,/g, ''));
+                            if (val > bestPrice) { bestPrice = val; priceText = '$' + m[1]; }
+                        }
+                    }
                     if (!priceText) {
-                        const allText = document.body.innerText;
-                        const priceMatch = allText.match(/\$[\d,]+\.?\d*/);
-                        if (priceMatch) priceText = priceMatch[0];
+                        const allMatches = document.body.innerText.match(/\$\s*[\d,]+\.?\d*/g) || [];
+                        for (const pm of allMatches) {
+                            const val = parseFloat(pm.replace(/[$,\s]/g, ''));
+                            if (val > bestPrice) { bestPrice = val; priceText = pm.trim(); }
+                        }
                     }
 
                     let nameText = name ? name.textContent.trim() : '';
@@ -220,6 +231,9 @@ async function crawlCatalog() {
                     if (!nameText || genericNames.includes(nameText.toLowerCase())) {
                         const firstImg = document.querySelector('[class*="product"] img');
                         if (firstImg && firstImg.alt) nameText = firstImg.alt.trim();
+                    }
+                    if (genericNames.includes((nameText || '').toLowerCase())) {
+                        nameText = '';
                     }
 
                     // Scrape product options (size, color, style, etc.)
@@ -291,15 +305,40 @@ async function crawlCatalog() {
                         }
                     }
 
-                    // All product images (gallery/variants)
+                    // All product images — cast a wide net for alternate views
                     const allImages = [];
-                    const imgEls = document.querySelectorAll('.product-image img, .product-gallery img, .gallery img, [class*="product"] img, [class*="thumbnail"] img, [class*="carousel"] img');
+                    const imgEls = document.querySelectorAll(
+                        '.product-image img, .product-gallery img, .gallery img, ' +
+                        '[class*="product"] img, [class*="thumbnail"] img, [class*="carousel"] img, ' +
+                        '[class*="slider"] img, [class*="lightbox"] img, [class*="zoom"] img, ' +
+                        '[class*="alternate"] img, [class*="variant"] img, ' +
+                        'a[data-image] img, a[data-zoom] img, [data-src]'
+                    );
                     const seenSrc = new Set();
                     for (const im of imgEls) {
-                        const src = im.src || im.getAttribute('data-src') || '';
-                        if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo')) {
-                            seenSrc.add(src);
-                            allImages.push(src);
+                        // Check multiple src attributes for high-res versions
+                        const srcs = [
+                            im.getAttribute('data-zoom-image'),
+                            im.getAttribute('data-large'),
+                            im.getAttribute('data-full'),
+                            im.getAttribute('data-src'),
+                            im.src
+                        ].filter(Boolean);
+                        for (const src of srcs) {
+                            if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo') && !src.includes('icon') && !src.includes('spinner')) {
+                                seenSrc.add(src);
+                                allImages.push(src);
+                                break;
+                            }
+                        }
+                    }
+                    // Also check for image links (clickable thumbnails that link to larger images)
+                    const imgLinks = document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"], a[href$=".jpeg"]');
+                    for (const a of imgLinks) {
+                        const href = a.getAttribute('href');
+                        if (href && !seenSrc.has(href) && !href.includes('logo') && !href.includes('icon')) {
+                            seenSrc.add(href);
+                            allImages.push(href.startsWith('http') ? href : window.location.origin + href);
                         }
                     }
 
