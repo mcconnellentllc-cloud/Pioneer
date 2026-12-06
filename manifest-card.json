@@ -1,0 +1,12 @@
+{
+  "name": "My Pioneer Card",
+  "short_name": "Pioneer Card",
+  "start_url": "/my.html",
+  "display": "standalone",
+  "background_color": "#f5f6f8",
+  "theme_color": "#1a472a",
+  "icons": [
+    { "src": "/images/icon-192.svg", "sizes": "192x192", "type": "image/svg+xml" },
+    { "src": "/images/icon-512.svg", "sizes": "512x512", "type": "image/svg+xml" }
+  ]
+}

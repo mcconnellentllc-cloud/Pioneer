@@ -4,6 +4,11 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="noindex, nofollow">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-title" content="Pioneer Card">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <link rel="manifest" href="manifest-card.json">
+    <link rel="apple-touch-icon" href="images/icon-192.svg">
     <title>My Pioneer Card | YourAgInfo</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -589,6 +594,41 @@
         .msg-send-btn:disabled { opacity: 0.5; cursor: not-allowed; }
         .msg-empty { text-align: center; padding: 40px 20px; color: var(--text-dim); font-size: 13px; }
 
+        /* Loading state for auto-login */
+        .login-loading-auto {
+            display: flex; flex-direction: column; align-items: center; justify-content: center;
+            min-height: 100vh; padding: 20px; background: linear-gradient(160deg, #f5f6f8 0%, #e8ebe4 100%);
+        }
+        .login-loading-auto .spinner {
+            width: 40px; height: 40px; border: 3px solid var(--border);
+            border-top-color: var(--pioneer-green); border-radius: 50%;
+            animation: spin 0.8s linear infinite; margin-bottom: 16px;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .login-loading-auto p { font-size: 14px; color: var(--text-dim); }
+
+        /* Save banner */
+        .save-banner {
+            background: linear-gradient(135deg, #1a472a 0%, #2d6a3e 100%);
+            color: #fff; padding: 14px 20px; border-radius: 10px; margin-bottom: 16px;
+            display: flex; align-items: center; gap: 12px; position: relative;
+            box-shadow: 0 2px 8px rgba(26,71,42,0.2);
+        }
+        .save-banner-icon {
+            width: 36px; height: 36px; min-width: 36px; background: rgba(255,255,255,0.15);
+            border-radius: 8px; display: flex; align-items: center; justify-content: center;
+            font-size: 18px;
+        }
+        .save-banner-text { flex: 1; }
+        .save-banner-text strong { display: block; font-size: 13px; font-weight: 600; margin-bottom: 2px; }
+        .save-banner-text span { font-size: 12px; opacity: 0.85; line-height: 1.4; }
+        .save-banner-close {
+            position: absolute; top: 8px; right: 10px; background: none; border: none;
+            color: rgba(255,255,255,0.6); font-size: 18px; cursor: pointer; padding: 4px;
+            line-height: 1;
+        }
+        .save-banner-close:hover { color: #fff; }
+
         @media (max-width: 600px) {
             .login-box { padding: 24px 20px; }
             .fund-hero { flex-direction: column; text-align: center; }
@@ -605,6 +645,12 @@
     </style>
 </head>
 <body>
+
+<!-- Auto-login loading state -->
+<div class="login-loading-auto" id="autoLoginLoading" style="display:none">
+    <div class="spinner"></div>
+    <p>Loading your card...</p>
+</div>
 
 <!-- Login Section -->
 <div class="login-wrap" id="loginSection">
@@ -665,6 +711,16 @@
                 <div class="ql-icon ql-shop">S</div>
                 <div>Order Gear</div>
             </button>
+        </div>
+
+        <!-- Save for quick access banner -->
+        <div class="save-banner" id="saveBanner" style="display:none">
+            <div class="save-banner-icon">+</div>
+            <div class="save-banner-text">
+                <strong>Save for quick access</strong>
+                <span id="saveBannerMsg">Bookmark this page or add it to your home screen to get back to your card anytime.</span>
+            </div>
+            <button class="save-banner-close" onclick="dismissSaveBanner()" aria-label="Close">&times;</button>
         </div>
 
         <!-- Fund Balance Hero -->
@@ -855,6 +911,7 @@ function handleLogin(e) {
         setSession({ id: cust.id, token: cust.fields.Token || '' });
         loadCustomer(cust);
         updateLastLogin(cust.id);
+        showSaveBanner();
     })
     .catch(function() {
         document.getElementById('loginLoad').style.display = 'none';
@@ -867,38 +924,98 @@ function handleLogin(e) {
 function handleLogout() {
     clearSession(); currentCustomer = null; cart = [];
     document.getElementById('customerCard').style.display = 'none';
+    document.getElementById('autoLoginLoading').style.display = 'none';
+    document.getElementById('saveBanner').style.display = 'none';
     document.getElementById('loginSection').style.display = 'flex';
     document.getElementById('cartFab').style.display = 'none';
 }
 
+function showAutoLoading() {
+    document.getElementById('loginSection').style.display = 'none';
+    document.getElementById('autoLoginLoading').style.display = 'flex';
+}
+
+function hideAutoLoading() {
+    document.getElementById('autoLoginLoading').style.display = 'none';
+}
+
+function showLoginFallback(msg) {
+    hideAutoLoading();
+    document.getElementById('loginSection').style.display = 'flex';
+    if (msg) {
+        document.getElementById('loginErr').textContent = msg;
+        document.getElementById('loginErr').style.display = 'block';
+    }
+}
+
 function loginByToken(token) {
+    showAutoLoading();
     var filter = encodeURIComponent("{Token}='" + token.replace(/'/g, "\\'") + "'");
     fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
     .then(function(res) { return res.json(); })
     .then(function(data) {
         var records = data.records || [];
         if (records.length === 0) {
-            document.getElementById('loginErr').textContent = 'This link is no longer valid. Please sign in.';
-            document.getElementById('loginErr').style.display = 'block'; return;
+            showLoginFallback('This link is no longer valid. Please sign in.');
+            return;
         }
+        hideAutoLoading();
         setSession({ id: records[0].id, token: records[0].fields.Token || '' });
         loadCustomer(records[0]);
         updateLastLogin(records[0].id);
+        showSaveBanner();
     }).catch(function() {
-        document.getElementById('loginErr').textContent = 'Connection error. Try again.';
-        document.getElementById('loginErr').style.display = 'block';
+        showLoginFallback('Connection error. Try again.');
     });
 }
 
 function loginBySession(session) {
+    showAutoLoading();
     var filter = encodeURIComponent("RECORD_ID()='" + session.id + "'");
     fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS })
     .then(function(res) { return res.json(); })
     .then(function(data) {
         var records = data.records || [];
-        if (records.length === 0) { clearSession(); return; }
+        if (records.length === 0) {
+            if (session.token) {
+                loginByToken(session.token);
+            } else {
+                clearSession();
+                showLoginFallback();
+            }
+            return;
+        }
+        hideAutoLoading();
         loadCustomer(records[0]);
-    }).catch(function() { clearSession(); });
+    }).catch(function() {
+        if (session.token) {
+            loginByToken(session.token);
+        } else {
+            clearSession();
+            showLoginFallback('Connection error. Try again.');
+        }
+    });
+}
+
+function showSaveBanner() {
+    try { if (localStorage.getItem('pioneerCardSaveDismissed')) return; } catch(e) {}
+    if (window.matchMedia('(display-mode: standalone)').matches) return;
+    var isIos = /iphone|ipad|ipod/i.test(navigator.userAgent);
+    var isAndroid = /android/i.test(navigator.userAgent);
+    var msg = document.getElementById('saveBannerMsg');
+    if (isIos) {
+        msg.innerHTML = 'Tap the <strong>Share</strong> button below, then <strong>Add to Home Screen</strong> to open your card like an app.';
+    } else if (isAndroid) {
+        msg.innerHTML = 'Tap the <strong>menu (&#8942;)</strong> in your browser, then <strong>Add to Home Screen</strong> for quick access.';
+    } else {
+        msg.textContent = 'Bookmark this page to get back to your card anytime — no login needed.';
+    }
+    document.getElementById('saveBanner').style.display = 'flex';
+}
+
+function dismissSaveBanner() {
+    document.getElementById('saveBanner').style.display = 'none';
+    try { localStorage.setItem('pioneerCardSaveDismissed', '1'); } catch(e) {}
 }
 
 function updateLastLogin(recordId) {
@@ -1654,13 +1771,19 @@ function sendMessage() {
     if (params.get('ref') === 'admin') {
         isAdminView = true;
         document.getElementById('backToAdmin').style.display = '';
+        // Strip admin ref but keep token for admin preview
+        if (token) {
+            window.history.replaceState({}, '', window.location.pathname + '?k=' + token);
+        }
     }
     if (token) {
-        window.history.replaceState({}, '', window.location.pathname);
+        // Keep token in URL so bookmarks preserve it
         loginByToken(token);
     } else {
         var session = getSession();
-        if (session && session.id) loginBySession(session);
+        if (session && session.id) {
+            loginBySession(session);
+        }
     }
 })();
 </script>
