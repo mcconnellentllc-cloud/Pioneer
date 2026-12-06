@@ -182,7 +182,7 @@ async function crawlCatalog() {
         }
 
         // Visit each product detail page for full info (parallel tabs)
-        const CONCURRENCY = 5;
+        const CONCURRENCY = 3;
         console.log(`\nScraping ${products.length} product details (${CONCURRENCY} parallel tabs)...`);
 
         async function scrapeDetail(tab, p, idx) {
@@ -191,14 +191,14 @@ async function crawlCatalog() {
             const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
             if (debug) console.log(`\n  [DEBUG #${idx}] Loading: ${url}`);
 
-            await tab.goto(url, { waitUntil: 'load', timeout: 20000 }).catch(e => {
+            await tab.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(e => {
                 if (debug) console.log(`  [DEBUG] goto error: ${e.message}`);
             });
             await tab.waitForFunction(() => {
                 const h1 = document.querySelector('h1');
                 return h1 && h1.textContent.trim().length > 0;
-            }, { timeout: 5000 }).catch(() => {});
-            await sleep(300);
+            }, { timeout: 8000 }).catch(() => {});
+            await sleep(500);
 
             if (debug) {
                 const audit = await tab.evaluate(() => {
