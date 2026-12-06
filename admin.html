@@ -414,6 +414,45 @@
             .tab-btn { font-size: 11px; padding: 8px 6px; }
             .hotel-info-grid, .agenda-grid { grid-template-columns: 1fr; }
         }
+
+        /* Merchandise Visibility */
+        .mv-cat {
+            background: var(--surface); border: 1px solid var(--border); border-radius: 10px;
+            margin-bottom: 12px; overflow: hidden;
+        }
+        .mv-cat-header {
+            display: flex; align-items: center; justify-content: space-between;
+            padding: 12px 16px; cursor: pointer; gap: 12px;
+        }
+        .mv-cat-header:hover { background: var(--surface-raised); }
+        .mv-cat-name { font-weight: 600; font-size: 14px; color: var(--text-bright); flex: 1; }
+        .mv-cat-count { font-size: 12px; color: var(--text-dim); margin-right: 12px; }
+        .mv-cat-arrow { font-size: 11px; color: var(--text-dim); transition: transform 0.2s; margin-right: 8px; }
+        .mv-cat.open .mv-cat-arrow { transform: rotate(90deg); }
+        .mv-cat-items { display: none; border-top: 1px solid var(--border); }
+        .mv-cat.open .mv-cat-items { display: block; }
+        .mv-item {
+            display: flex; align-items: center; padding: 8px 16px 8px 32px;
+            border-bottom: 1px solid var(--surface-raised); gap: 10px; font-size: 13px;
+        }
+        .mv-item:last-child { border-bottom: none; }
+        .mv-item-name { flex: 1; color: var(--text); }
+        .mv-item-name.hidden { opacity: 0.4; text-decoration: line-through; }
+        .mv-item-price { font-family: var(--font-mono); font-size: 12px; color: var(--text-dim); min-width: 60px; text-align: right; }
+        .mv-item-source { font-size: 10px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.5px; min-width: 50px; }
+        .mv-toggle { position: relative; width: 40px; height: 22px; flex-shrink: 0; }
+        .mv-toggle input { opacity: 0; width: 0; height: 0; }
+        .mv-toggle-track {
+            position: absolute; inset: 0; background: #ccc; border-radius: 11px;
+            cursor: pointer; transition: background 0.2s;
+        }
+        .mv-toggle-track:before {
+            content: ''; position: absolute; width: 18px; height: 18px; left: 2px; top: 2px;
+            background: #fff; border-radius: 50%; transition: transform 0.2s; box-shadow: 0 1px 3px rgba(0,0,0,0.2);
+        }
+        .mv-toggle input:checked + .mv-toggle-track { background: var(--green); }
+        .mv-toggle input:checked + .mv-toggle-track:before { transform: translateX(18px); }
+        .mv-saving { font-size: 11px; color: var(--gold); font-style: italic; }
     </style>
 </head>
 <body>
@@ -458,6 +497,7 @@
         <button class="tab-btn" onclick="switchTab('blackhawk')">Black Hawk</button>
         <button class="tab-btn" onclick="switchTab('playbook')">Playbook</button>
         <button class="tab-btn" onclick="switchTab('appointments')">Appointments</button>
+        <button class="tab-btn" onclick="switchTab('merchandise')">Merchandise</button>
     </div>
 
     <!-- === CUSTOMERS TAB === -->
@@ -608,6 +648,15 @@
         <p style="font-size:12px;color:var(--text-dim);font-style:italic;margin-bottom:16px;">Bookings shown are from this device's storage.</p>
         <div class="cal-grid" id="calGrid"></div>
     </div>
+
+    <!-- === MERCHANDISE TAB === -->
+    <div class="tab-content" id="tab-merchandise">
+        <div class="section-header">
+            <div class="section-title">Merchandise Visibility <span>— Control what customers see in the shop</span></div>
+        </div>
+        <p style="font-size:13px;color:var(--text-dim);margin-bottom:16px;">Toggle categories or individual products on/off. Hidden items won't appear in customer shops.</p>
+        <div id="merchAdminList"><p class="empty-state">Loading merchandise...</p></div>
+    </div>
 </div>
 
 <!-- Admin Reply Modal -->
@@ -683,12 +732,13 @@ var AT_MSG_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURICompo
 // === Tab Switching ===
 function switchTab(name) {
     document.querySelectorAll('.tab-btn').forEach(function(b, i) {
-        var tabs = ['customers','messages','blackhawk','playbook','appointments'];
+        var tabs = ['customers','messages','blackhawk','playbook','appointments','merchandise'];
         b.classList.toggle('active', tabs[i] === name);
     });
     document.querySelectorAll('.tab-content').forEach(function(c) {
         c.classList.toggle('active', c.id === 'tab-' + name);
     });
+    if (name === 'merchandise' && !merchLoaded) loadMerchAdmin();
 }
 
 // === Customer Card Management ===
@@ -1450,6 +1500,158 @@ function renderPlaybook() {
     renderSeasonNotes();
     renderPricing();
     renderKeyDates();
+}
+
+// === Merchandise Visibility ===
+var AT_MERCH_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
+var merchLoaded = false;
+var allAdminMerch = [];
+
+function loadMerchAdmin() {
+    merchLoaded = true;
+    fetchMerchAdminPage(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100', []);
+}
+
+function fetchMerchAdminPage(url, acc) {
+    fetch(url, { headers: AT_HEADERS })
+    .then(function(r) { return r.json(); })
+    .then(function(data) {
+        var records = data.records || [];
+        for (var i = 0; i < records.length; i++) {
+            acc.push({ id: records[i].id, fields: records[i].fields });
+        }
+        if (data.offset) {
+            fetchMerchAdminPage(AT_MERCH_URL + '?sort%5B0%5D%5Bfield%5D=Name&sort%5B0%5D%5Bdirection%5D=asc&pageSize=100&offset=' + data.offset, acc);
+        } else {
+            allAdminMerch = acc;
+            renderMerchAdmin();
+        }
+    }).catch(function() {
+        document.getElementById('merchAdminList').innerHTML = '<p class="empty-state">Could not load merchandise.</p>';
+    });
+}
+
+function renderMerchAdmin() {
+    var cats = {};
+    allAdminMerch.forEach(function(r) {
+        var f = r.fields;
+        var cat = (f.Source || 'Unknown') + ' — ' + (f.Category || 'Uncategorized');
+        if (!cats[cat]) cats[cat] = [];
+        cats[cat].push(r);
+    });
+
+    var html = '';
+    var sortedCats = Object.keys(cats).sort();
+    sortedCats.forEach(function(cat) {
+        var items = cats[cat];
+        var visibleCount = items.filter(function(r) { return !r.fields.Hidden; }).length;
+        var allVisible = visibleCount === items.length;
+        var noneVisible = visibleCount === 0;
+
+        html += '<div class="mv-cat" data-cat="' + escHtml(cat) + '">';
+        html += '<div class="mv-cat-header" onclick="toggleCatExpand(this)">';
+        html += '<span class="mv-cat-arrow">&#9654;</span>';
+        html += '<span class="mv-cat-name">' + escHtml(cat) + '</span>';
+        html += '<span class="mv-cat-count">' + visibleCount + '/' + items.length + ' visible</span>';
+        html += '<label class="mv-toggle" onclick="event.stopPropagation()">';
+        html += '<input type="checkbox"' + (allVisible ? ' checked' : '') + (noneVisible ? '' : allVisible ? '' : '') + ' onchange="toggleCategory(\'' + escHtml(cat).replace(/'/g, "\\'") + '\',this.checked)">';
+        html += '<span class="mv-toggle-track"></span></label>';
+        html += '</div>';
+        html += '<div class="mv-cat-items">';
+        items.forEach(function(r) {
+            var f = r.fields;
+            var visible = !f.Hidden;
+            html += '<div class="mv-item">';
+            html += '<span class="mv-item-name' + (visible ? '' : ' hidden') + '">' + escHtml(f.Name || 'Unnamed') + '</span>';
+            html += '<span class="mv-item-source">' + escHtml(f.Source || '') + '</span>';
+            html += '<span class="mv-item-price">' + (f.Price ? '$' + parseFloat(f.Price).toFixed(2) : '—') + '</span>';
+            html += '<label class="mv-toggle" title="' + (visible ? 'Visible to customers' : 'Hidden from customers') + '">';
+            html += '<input type="checkbox"' + (visible ? ' checked' : '') + ' onchange="toggleProduct(\'' + r.id + '\',this.checked,this)">';
+            html += '<span class="mv-toggle-track"></span></label>';
+            html += '</div>';
+        });
+        html += '</div></div>';
+    });
+
+    document.getElementById('merchAdminList').innerHTML = html;
+}
+
+function toggleCatExpand(header) {
+    header.closest('.mv-cat').classList.toggle('open');
+}
+
+function toggleCategory(catName, visible) {
+    var items = allAdminMerch.filter(function(r) {
+        var f = r.fields;
+        return (f.Source || 'Unknown') + ' — ' + (f.Category || 'Uncategorized') === catName;
+    });
+
+    var ids = items.map(function(r) { return r.id; });
+    var catEl = document.querySelector('.mv-cat[data-cat="' + catName.replace(/"/g, '\\"') + '"]');
+    var countEl = catEl ? catEl.querySelector('.mv-cat-count') : null;
+    if (countEl) countEl.innerHTML = '<span class="mv-saving">Saving...</span>';
+
+    var itemToggles = catEl ? catEl.querySelectorAll('.mv-item input[type="checkbox"]') : [];
+    itemToggles.forEach(function(cb) { cb.checked = visible; });
+    catEl.querySelectorAll('.mv-item-name').forEach(function(n) {
+        n.classList.toggle('hidden', !visible);
+    });
+
+    // Batch update in groups of 10
+    var batches = [];
+    for (var i = 0; i < ids.length; i += 10) {
+        batches.push(ids.slice(i, i + 10));
+    }
+
+    var done = 0;
+    batches.forEach(function(batch) {
+        var records = batch.map(function(id) {
+            return { id: id, fields: { Hidden: !visible } };
+        });
+        fetch(AT_MERCH_URL, {
+            method: 'PATCH',
+            headers: AT_HEADERS,
+            body: JSON.stringify({ records: records })
+        }).then(function() {
+            done++;
+            items.forEach(function(r) {
+                if (batch.indexOf(r.id) >= 0) r.fields.Hidden = !visible;
+            });
+            if (done === batches.length && countEl) {
+                var vis = items.filter(function(r) { return !r.fields.Hidden; }).length;
+                countEl.textContent = vis + '/' + items.length + ' visible';
+            }
+        }).catch(function() {
+            if (countEl) countEl.textContent = 'Error saving';
+        });
+    });
+}
+
+function toggleProduct(recordId, visible, checkbox) {
+    var item = allAdminMerch.find(function(r) { return r.id === recordId; });
+    if (!item) return;
+
+    var nameEl = checkbox.closest('.mv-item').querySelector('.mv-item-name');
+    nameEl.classList.toggle('hidden', !visible);
+
+    fetch(AT_MERCH_URL, {
+        method: 'PATCH',
+        headers: AT_HEADERS,
+        body: JSON.stringify({ records: [{ id: recordId, fields: { Hidden: !visible } }] })
+    }).then(function() {
+        item.fields.Hidden = !visible;
+        // Update category header count
+        var catEl = checkbox.closest('.mv-cat');
+        var catName = catEl.getAttribute('data-cat');
+        var catItems = allAdminMerch.filter(function(r) {
+            return (r.fields.Source || 'Unknown') + ' — ' + (r.fields.Category || 'Uncategorized') === catName;
+        });
+        var vis = catItems.filter(function(r) { return !r.fields.Hidden; }).length;
+        var countEl = catEl.querySelector('.mv-cat-count');
+        countEl.textContent = vis + '/' + catItems.length + ' visible';
+        var catToggle = catEl.querySelector('.mv-cat-header input[type="checkbox"]');
+        catToggle.checked = vis === catItems.length;
+    });
 }
 
 (function() {

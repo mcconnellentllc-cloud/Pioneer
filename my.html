@@ -1178,6 +1178,7 @@ function fetchMerchPage(url, acc) {
 var NAV_NAMES = ['about us', 'contact us', 'go custom', 'my account', 'log in', 'register', 'faq', 'help', 'privacy policy', 'terms'];
 function getFilteredMerch() {
     return allMerch.filter(function(m) {
+        if (m.Hidden) return false;
         if (m.URL && !m.URL.startsWith('http')) return false;
         if (NAV_NAMES.indexOf((m.Name || '').toLowerCase()) >= 0) return false;
         if (activeSource !== 'all' && m.Source !== activeSource) return false;
@@ -1196,6 +1197,7 @@ function getFilteredMerch() {
 function buildShopCats() {
     var cats = {};
     allMerch.forEach(function(m) {
+        if (m.Hidden) return;
         if (activeSource !== 'all' && m.Source !== activeSource) return;
         if (m.Category) cats[m.Category] = (cats[m.Category] || 0) + 1;
     });
