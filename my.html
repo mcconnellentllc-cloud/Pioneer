@@ -283,6 +283,24 @@
             font-size: 11px; color: var(--text-dim); margin-top: 8px; text-align: center;
         }
 
+        /* Payment Options */
+        .pay-opts { margin-bottom: 14px; }
+        .pay-opts-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-dim); margin-bottom: 8px; }
+        .pay-opt {
+            display: flex; align-items: flex-start; gap: 10px;
+            padding: 12px; border: 2px solid var(--border); border-radius: 8px;
+            cursor: pointer; margin-bottom: 6px; transition: all 0.15s;
+            background: var(--surface);
+        }
+        .pay-opt:hover { border-color: var(--pioneer-green); }
+        .pay-opt.selected { border-color: var(--pioneer-green); background: #f0f7f2; }
+        .pay-opt input[type="radio"] { margin-top: 2px; accent-color: var(--pioneer-green); flex-shrink: 0; }
+        .pay-opt-content { flex: 1; min-width: 0; }
+        .pay-opt-title { font-size: 14px; font-weight: 600; color: var(--text-bright); }
+        .pay-opt-desc { font-size: 12px; color: var(--text-dim); margin-top: 2px; line-height: 1.4; }
+        .pay-opt-bal { font-family: var(--font-mono); color: var(--pioneer-green); font-weight: 600; }
+        .pay-opt-warn { font-size: 11px; color: var(--gold); margin-top: 4px; }
+
         /* Order Confirmation */
         .order-confirm {
             background: var(--surface); border: 2px solid var(--green);
@@ -694,6 +712,7 @@
     </div>
     <div class="cart-footer" id="cartFooter" style="display:none">
         <div class="cart-summary" id="cartSummary"></div>
+        <div class="pay-opts" id="payOpts"></div>
         <button class="cart-checkout-btn" id="checkoutBtn" onclick="checkout()">Place Order</button>
         <div class="cart-note">Kyle will fulfill your order and reach out with details.</div>
     </div>
@@ -721,6 +740,7 @@ var activeSource = 'all';
 var activeCat = 'all';
 var searchQuery = '';
 var fundBalance = 0;
+var payMethod = 'balance';
 var PF = 1.10;
 
 function escHtml(s) {
@@ -1191,17 +1211,43 @@ function updateCartUI() {
     itemsEl.innerHTML = html;
 
     // Summary
-    var remaining = fundBalance - total;
-    var summaryHtml = '';
-    summaryHtml += '<div class="cart-summary-row"><span>Fund Balance</span><span class="remaining">$' + fundBalance.toFixed(2) + '</span></div>';
-    summaryHtml += '<div class="cart-summary-row total"><span>Cart Total</span><span>$' + total.toFixed(2) + '</span></div>';
-    summaryHtml += '<div class="cart-summary-row"><span>Remaining Balance</span><span class="' + (remaining >= 0 ? 'remaining' : 'over') + '">$' + remaining.toFixed(2) + '</span></div>';
-    if (remaining < 0) {
-        summaryHtml += '<div style="font-size:11px;color:var(--gold);margin-top:4px">Cart exceeds balance &mdash; Kyle will invoice the difference.</div>';
-    }
+    var summaryHtml = '<div class="cart-summary-row total"><span>Cart Total</span><span>$' + total.toFixed(2) + '</span></div>';
     document.getElementById('cartSummary').innerHTML = summaryHtml;
+
+    // Payment options
+    var remaining = fundBalance - total;
+    var payHtml = '<div class="pay-opts-label">Payment Method</div>';
+
+    var balChecked = payMethod === 'balance' ? 'checked' : '';
+    var invChecked = payMethod === 'invoice' ? 'checked' : '';
+
+    payHtml += '<label class="pay-opt' + (payMethod === 'balance' ? ' selected' : '') + '" onclick="setPayMethod(\'balance\')">';
+    payHtml += '<input type="radio" name="payMethod" value="balance" ' + balChecked + '>';
+    payHtml += '<div class="pay-opt-content">';
+    payHtml += '<div class="pay-opt-title">Use Pioneer Balance</div>';
+    payHtml += '<div class="pay-opt-desc">Available: <span class="pay-opt-bal">$' + fundBalance.toFixed(2) + '</span></div>';
+    if (remaining >= 0) {
+        payHtml += '<div class="pay-opt-desc">After order: <span class="pay-opt-bal">$' + remaining.toFixed(2) + '</span></div>';
+    } else {
+        payHtml += '<div class="pay-opt-warn">Balance covers $' + fundBalance.toFixed(2) + ' &mdash; remaining $' + Math.abs(remaining).toFixed(2) + ' will be invoiced.</div>';
+    }
+    payHtml += '</div></label>';
+
+    payHtml += '<label class="pay-opt' + (payMethod === 'invoice' ? ' selected' : '') + '" onclick="setPayMethod(\'invoice\')">';
+    payHtml += '<input type="radio" name="payMethod" value="invoice" ' + invChecked + '>';
+    payHtml += '<div class="pay-opt-content">';
+    payHtml += '<div class="pay-opt-title">Invoice / Pay Separately</div>';
+    payHtml += '<div class="pay-opt-desc">Kyle will send an invoice. Your Pioneer balance stays at <span class="pay-opt-bal">$' + fundBalance.toFixed(2) + '</span>.</div>';
+    payHtml += '</div></label>';
+
+    document.getElementById('payOpts').innerHTML = payHtml;
     document.getElementById('checkoutBtn').textContent = 'Place Order — $' + total.toFixed(2);
     footerEl.style.display = 'block';
+}
+
+function setPayMethod(method) {
+    payMethod = method;
+    updateCartUI();
 }
 
 function openCart() {
@@ -1231,6 +1277,15 @@ function checkout() {
         return c.Name + optStr + ' x' + c.qty + ' — $' + (c.Price * c.qty).toFixed(2) + ' [' + c.Source + ']';
     }).join('\n');
 
+    var paidFromBalance = 0;
+    var invoiceAmount = total;
+    var payLabel = 'Invoice';
+    if (payMethod === 'balance') {
+        paidFromBalance = Math.min(fundBalance, total);
+        invoiceAmount = total - paidFromBalance;
+        payLabel = invoiceAmount > 0 ? 'Balance + Invoice' : 'Pioneer Balance';
+    }
+
     var orderData = {
         fields: {
             Customer: currentCustomer.fields.Name || '',
@@ -1240,6 +1295,9 @@ function checkout() {
             Total: total,
             Status: 'Pending',
             OrderDate: new Date().toISOString().split('T')[0],
+            PaymentMethod: payLabel,
+            PaidFromBalance: paidFromBalance,
+            InvoiceAmount: invoiceAmount,
             Notes: ''
         }
     };
@@ -1250,24 +1308,39 @@ function checkout() {
     })
     .then(function(res) { return res.json(); })
     .then(function(data) {
-        var newBal = fundBalance - total;
-        if (newBal < 0) newBal = 0;
-
-        // Update customer balance
-        fetch(AT_CUST_URL + '/' + currentCustomer.id, {
-            method: 'PATCH', headers: AT_HEADERS,
-            body: JSON.stringify({ fields: { FundBalance: newBal } })
-        }).catch(function() {});
-
-        fundBalance = newBal;
-        document.getElementById('fundBal').textContent = '$' + fundBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        // Only deduct balance if paying from balance
+        if (payMethod === 'balance' && paidFromBalance > 0) {
+            var newBal = fundBalance - paidFromBalance;
+            if (newBal < 0) newBal = 0;
+            fetch(AT_CUST_URL + '/' + currentCustomer.id, {
+                method: 'PATCH', headers: AT_HEADERS,
+                body: JSON.stringify({ fields: { FundBalance: newBal } })
+            }).catch(function() {});
+            fundBalance = newBal;
+            document.getElementById('fundBal').textContent = '$' + fundBalance.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+        }
 
         // Show confirmation
         var orderId = data.records && data.records[0] ? data.records[0].id : '';
-        document.getElementById('orderConfirm').innerHTML = '<div class="order-confirm"><h3>&#10003; Order Placed!</h3><p>Your order has been submitted. Kyle will reach out to fulfill it.</p><p class="order-id">' + orderId + '</p><p style="margin-top:8px">Items: ' + cart.length + ' &middot; Total: $' + total.toFixed(2) + '</p></div>';
+        var confirmHtml = '<div class="order-confirm"><h3>&#10003; Order Placed!</h3>';
+        confirmHtml += '<p>Your order has been submitted. Kyle will reach out to fulfill it.</p>';
+        confirmHtml += '<p class="order-id">' + orderId + '</p>';
+        confirmHtml += '<p style="margin-top:8px">Items: ' + cart.length + ' &middot; Total: $' + total.toFixed(2) + '</p>';
+        confirmHtml += '<p style="font-size:13px;color:var(--text-dim);margin-top:4px">Payment: ' + escHtml(payLabel) + '</p>';
+        if (payMethod === 'balance' && paidFromBalance > 0) {
+            confirmHtml += '<p style="font-size:12px;color:var(--text-dim)">$' + paidFromBalance.toFixed(2) + ' from Pioneer Balance';
+            if (invoiceAmount > 0) confirmHtml += ' &middot; $' + invoiceAmount.toFixed(2) + ' invoiced';
+            confirmHtml += '</p>';
+        }
+        if (payMethod === 'invoice') {
+            confirmHtml += '<p style="font-size:12px;color:var(--text-dim)">Kyle will send you an invoice for $' + total.toFixed(2) + '</p>';
+        }
+        confirmHtml += '</div>';
+        document.getElementById('orderConfirm').innerHTML = confirmHtml;
         document.getElementById('orderConfirm').style.display = 'block';
 
         cart = [];
+        payMethod = 'balance';
         closeCart();
         updateCartUI();
         renderShop();
