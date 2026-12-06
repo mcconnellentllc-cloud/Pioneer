@@ -506,6 +506,14 @@
             padding: 5px 14px; border-radius: 5px; font-weight: 600; font-size: 13px;
         }
         .event-body { padding: 16px 24px; }
+        .event-venue {
+            background: var(--surface-raised); border: 1px solid var(--border);
+            border-radius: 8px; padding: 14px 18px; margin-bottom: 14px;
+        }
+        .event-venue-name { font-weight: 700; font-size: 15px; color: var(--text-bright); margin-bottom: 4px; }
+        .event-venue-detail { font-size: 13px; color: var(--text); line-height: 1.6; }
+        .event-venue-detail a { color: var(--pioneer-green); text-decoration: none; }
+        .event-venue-detail a:hover { text-decoration: underline; }
         .event-highlight {
             background: linear-gradient(135deg, #c9a227 0%, #d4af37 100%);
             color: #1e4a14; padding: 12px 24px; text-align: center;
@@ -976,6 +984,17 @@ function renderEvents(events) {
         }
 
         html += '<div class="event-body">';
+        if (ev.venue) {
+            html += '<div class="event-venue">';
+            html += '<div class="event-venue-name">' + escHtml(ev.venue.name) + '</div>';
+            html += '<div class="event-venue-detail">';
+            if (ev.venue.address) html += escHtml(ev.venue.address) + '<br>';
+            if (ev.venue.stay) html += '<strong>' + escHtml(ev.venue.stay) + '</strong><br>';
+            if (ev.venue.phone) html += '<a href="tel:' + ev.venue.phone.replace(/[^0-9+]/g,'') + '">' + escHtml(ev.venue.phone) + '</a>';
+            if (ev.venue.phone && ev.venue.email) html += ' &middot; ';
+            if (ev.venue.email) html += '<a href="mailto:' + escHtml(ev.venue.email) + '">' + escHtml(ev.venue.email) + '</a>';
+            html += '</div></div>';
+        }
         if (ev.agenda && ev.agenda.length) {
             html += '<div class="event-agenda">';
             ev.agenda.forEach(function(day) {
