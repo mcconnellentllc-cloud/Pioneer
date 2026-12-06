@@ -205,8 +205,21 @@ async function crawlCatalog() {
                     }
 
                     let nameText = name ? name.textContent.trim() : '';
-                    if (!nameText || nameText === 'Product') {
+                    const genericNames = ['product', 'product detail', 'product details', 'product page', 'item', 'item detail', 'detail', '4 the field online store'];
+                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
                         nameText = document.title.replace(/\s*[-|].*$/, '').trim();
+                    }
+                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                        const ogTitle = document.querySelector('meta[property="og:title"]');
+                        if (ogTitle) nameText = ogTitle.getAttribute('content') || '';
+                    }
+                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                        const crumbs = document.querySelectorAll('[class*="breadcrumb"] a, .breadcrumbs a');
+                        if (crumbs.length > 0) nameText = crumbs[crumbs.length - 1].textContent.trim();
+                    }
+                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                        const firstImg = document.querySelector('[class*="product"] img');
+                        if (firstImg && firstImg.alt) nameText = firstImg.alt.trim();
                     }
 
                     // Scrape product options (size, color, style, etc.)

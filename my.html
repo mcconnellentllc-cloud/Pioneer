@@ -707,7 +707,7 @@ var activeSource = 'all';
 var activeCat = 'all';
 var searchQuery = '';
 var fundBalance = 0;
-var SHIP_MARKUP = 1.10;
+var PF = 1.10;
 
 function escHtml(s) {
     if (!s) return '';
@@ -936,7 +936,7 @@ function renderShop() {
     filtered.forEach(function(m) {
         var inCart = cart.filter(function(c) { return c._id === m._id; });
         var cartQty = inCart.reduce(function(s,c) { return s + c.qty; }, 0);
-        var priceStr = m.Price ? '$' + (parseFloat(m.Price) * SHIP_MARKUP).toFixed(2) : '';
+        var priceStr = m.Price ? '$' + (parseFloat(m.Price) * PF).toFixed(2) : '';
         var imgHtml = m.ImageURL
             ? '<img src="' + escHtml(m.ImageURL) + '" alt="' + escHtml(m.Name) + '" loading="lazy" onerror="this.parentElement.textContent=\'No image\'">'
             : 'No image';
@@ -979,7 +979,7 @@ function openProductModal(id) {
     if (item.ImageURL && images.indexOf(item.ImageURL) === -1) images.unshift(item.ImageURL);
 
     var mainImg = images.length > 0 ? images[0] : '';
-    var custPrice = item.Price ? parseFloat(item.Price) * SHIP_MARKUP : 0;
+    var custPrice = item.Price ? parseFloat(item.Price) * PF : 0;
     var priceStr = item.Price ? '$' + custPrice.toFixed(2) : 'Price on request';
 
     var html = '<button class="pm-close" onclick="closePM()">&times;</button>';
@@ -1067,7 +1067,7 @@ function pmChangeQty(delta) {
     document.getElementById('pmQtyVal').textContent = pmQty;
     var item = allMerch.find(function(m) { return m._id === pmId; });
     if (item && item.Price) {
-        var total = (parseFloat(item.Price) * SHIP_MARKUP * pmQty).toFixed(2);
+        var total = (parseFloat(item.Price) * PF * pmQty).toFixed(2);
         document.querySelector('.pm-add-btn').textContent = 'Add to Cart — $' + total;
     }
 }
@@ -1100,7 +1100,7 @@ function pmAddToCart() {
             _id: item._id,
             cartKey: cartKey,
             Name: item.Name,
-            Price: parseFloat(item.Price) * SHIP_MARKUP,
+            Price: parseFloat(item.Price) * PF,
             ImageURL: item.ImageURL || '',
             Source: item.Source || '',
             options: selectedOptions,
