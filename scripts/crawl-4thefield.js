@@ -360,9 +360,13 @@ async function crawlCatalog() {
                 }
                 if (detail.sku) p.SKU = detail.sku;
                 if (detail.description) p.Description = detail.description;
-                if (detail.imageUrl && !p.ImageURL) p.ImageURL = detail.imageUrl;
+                if (detail.images && detail.images.length > 0) {
+                    p.ImageURL = detail.images[0];
+                    p.Images = JSON.stringify(detail.images);
+                } else if (detail.imageUrl) {
+                    p.ImageURL = detail.imageUrl;
+                }
                 if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
-                if (detail.images && detail.images.length > 0) p.Images = JSON.stringify(detail.images);
 
                 if (i % 10 === 0 && i > 0) console.log(`  ${i}/${products.length} done`);
             } catch (err) {
