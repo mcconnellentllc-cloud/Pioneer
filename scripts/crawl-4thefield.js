@@ -138,8 +138,8 @@ async function crawlCatalog() {
 
     try {
         console.log('Loading catalog...');
-        await page.goto(`${SITE}/store/catalog`, { waitUntil: 'networkidle', timeout: 30000 });
-        await sleep(2000);
+        await page.goto(`${SITE}/store/catalog`, { waitUntil: 'domcontentloaded', timeout: 60000 });
+        await sleep(3000);
 
         // Get all category links from the sidebar
         const categoryLinks = await page.evaluate(() => {
@@ -166,8 +166,8 @@ async function crawlCatalog() {
             console.log(`  Crawling category: ${cat.name}`);
             try {
                 const url = cat.href.startsWith('http') ? cat.href : SITE + cat.href;
-                await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 });
-                await sleep(1500);
+                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
+                await sleep(2000);
 
                 const catProducts = await scrapeProductList(page, cat.name);
                 for (const p of catProducts) {
@@ -187,7 +187,7 @@ async function crawlCatalog() {
             if (!p.URL) continue;
             try {
                 const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
-                await page.goto(url, { waitUntil: 'networkidle', timeout: 20000 });
+                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
                 await sleep(1000);
 
                 const detail = await page.evaluate(() => {
