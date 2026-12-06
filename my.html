@@ -477,6 +477,72 @@
         .ql-icon.ql-acre { background: #eaf0f9; color: #2a5db0; }
         .ql-icon.ql-togo { background: #f0eaf5; color: #6b3fa0; }
 
+        /* Events */
+        .event-card {
+            background: var(--surface); border: 1px solid var(--border);
+            border-radius: 10px; overflow: hidden; margin-bottom: 12px;
+        }
+        .event-banner {
+            background: linear-gradient(135deg, #1a472a 0%, #2d6a1e 100%);
+            padding: 20px 24px; color: #fff;
+        }
+        .event-eyebrow {
+            font-size: 10px; text-transform: uppercase; letter-spacing: 2px;
+            color: rgba(255,255,255,0.55); font-weight: 600; margin-bottom: 4px;
+        }
+        .event-title {
+            font-family: var(--font-heading); font-size: 20px; font-weight: 700;
+            line-height: 1.2; margin-bottom: 2px;
+        }
+        .event-loc {
+            font-family: var(--font-heading); font-size: 15px; color: var(--gold);
+            font-style: italic;
+        }
+        .event-dates {
+            display: flex; gap: 6px; margin-top: 10px; flex-wrap: wrap;
+        }
+        .event-date-chip {
+            background: rgba(255,255,255,0.12); border: 1px solid rgba(255,255,255,0.2);
+            padding: 5px 14px; border-radius: 5px; font-weight: 600; font-size: 13px;
+        }
+        .event-body { padding: 16px 24px; }
+        .event-highlight {
+            background: linear-gradient(135deg, #c9a227 0%, #d4af37 100%);
+            color: #1e4a14; padding: 12px 24px; text-align: center;
+            font-size: 14px; font-weight: 600;
+        }
+        .event-agenda { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-bottom: 12px; }
+        .event-day {
+            border: 1px solid var(--border); border-radius: 8px; overflow: hidden;
+        }
+        .event-day-hdr {
+            background: var(--pioneer-green); color: #fff; padding: 8px 12px;
+            text-align: center; font-weight: 700; font-size: 14px;
+        }
+        .event-day-hdr small { display: block; font-size: 11px; font-weight: 400; color: rgba(255,255,255,0.65); }
+        .event-day-body { padding: 10px 12px; }
+        .event-agenda-item {
+            display: flex; gap: 8px; padding: 6px 0; border-bottom: 1px solid var(--surface-raised);
+            font-size: 13px;
+        }
+        .event-agenda-item:last-child { border-bottom: none; }
+        .event-agenda-time { font-weight: 700; color: var(--pioneer-green); white-space: nowrap; min-width: 60px; font-size: 12px; }
+        .event-agenda-note {
+            font-size: 12px; color: var(--text-dim); font-style: italic;
+            padding-top: 6px; border-top: 1px dashed var(--border); margin-top: 4px;
+        }
+        .event-rsvp-link {
+            display: inline-block; padding: 10px 24px; background: var(--pioneer-green); color: #fff;
+            border: none; border-radius: 6px; font-weight: 700; font-size: 13px;
+            text-decoration: none; font-family: var(--font-ui); transition: all 0.15s;
+        }
+        .event-rsvp-link:hover { background: #164f20; }
+        @media (max-width: 600px) {
+            .event-agenda { grid-template-columns: 1fr; }
+            .event-banner { padding: 16px 18px; }
+            .event-body { padding: 12px 18px; }
+        }
+
         /* Messages */
         .msg-thread { max-height: 500px; overflow-y: auto; padding: 8px 0; }
         .msg-bubble {
@@ -613,6 +679,12 @@
                     <button class="fund-shop-btn" onclick="switchTab('shop')">Shop Now</button>
                 </div>
             </div>
+        </div>
+
+        <!-- Upcoming Events -->
+        <div class="section" id="eventsSection" style="display:none">
+            <div class="section-title">Upcoming Events</div>
+            <div id="eventsContainer"></div>
         </div>
 
         <!-- Tabs -->
@@ -865,9 +937,69 @@ function loadCustomer(record) {
         document.getElementById('seedBlock').innerHTML = '<pre>' + escHtml(f.SeedOrders) + '</pre>';
     }
 
+    // Events
+    if (f.Events) {
+        try {
+            var events = JSON.parse(f.Events);
+            if (events.length > 0) {
+                renderEvents(events);
+                document.getElementById('eventsSection').style.display = 'block';
+            }
+        } catch(e) {}
+    }
+
     loadMerchandise();
     loadOrders();
     loadMessages();
+}
+
+// === Events ===
+function renderEvents(events) {
+    var html = '';
+    events.forEach(function(ev) {
+        html += '<div class="event-card">';
+        html += '<div class="event-banner">';
+        if (ev.eyebrow) html += '<div class="event-eyebrow">' + escHtml(ev.eyebrow) + '</div>';
+        html += '<div class="event-title">' + escHtml(ev.title) + '</div>';
+        if (ev.location) html += '<div class="event-loc">' + escHtml(ev.location) + '</div>';
+        if (ev.dates && ev.dates.length) {
+            html += '<div class="event-dates">';
+            ev.dates.forEach(function(d) { html += '<span class="event-date-chip">' + escHtml(d) + '</span>'; });
+            html += '</div>';
+        }
+        html += '</div>';
+
+        if (ev.highlight) {
+            html += '<div class="event-highlight">' + escHtml(ev.highlight) + '</div>';
+        }
+
+        html += '<div class="event-body">';
+        if (ev.agenda && ev.agenda.length) {
+            html += '<div class="event-agenda">';
+            ev.agenda.forEach(function(day) {
+                html += '<div class="event-day">';
+                html += '<div class="event-day-hdr">' + escHtml(day.day);
+                if (day.date) html += '<small>' + escHtml(day.date) + '</small>';
+                html += '</div><div class="event-day-body">';
+                if (day.items) {
+                    day.items.forEach(function(item) {
+                        html += '<div class="event-agenda-item">';
+                        html += '<span class="event-agenda-time">' + escHtml(item.time) + '</span>';
+                        html += '<span>' + escHtml(item.desc) + '</span>';
+                        html += '</div>';
+                    });
+                }
+                if (day.note) html += '<div class="event-agenda-note">' + escHtml(day.note) + '</div>';
+                html += '</div></div>';
+            });
+            html += '</div>';
+        }
+        if (ev.rsvpUrl) {
+            html += '<div style="text-align:center;margin-top:4px"><a href="' + escHtml(ev.rsvpUrl) + '" class="event-rsvp-link">RSVP Now</a></div>';
+        }
+        html += '</div></div>';
+    });
+    document.getElementById('eventsContainer').innerHTML = html;
 }
 
 // === Tabs ===

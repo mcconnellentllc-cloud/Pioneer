@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Update Events | Admin Utility</title>
+    <style>
+        body { font-family: -apple-system, sans-serif; max-width: 600px; margin: 40px auto; padding: 20px; background: #f5f5f5; }
+        h1 { font-size: 20px; color: #1a472a; }
+        .status { margin: 20px 0; padding: 16px; background: #fff; border-radius: 8px; border: 1px solid #ddd; font-size: 14px; line-height: 1.8; }
+        .ok { color: #1a6b2c; }
+        .err { color: #c0392b; }
+        .wait { color: #7a869a; }
+        button { padding: 12px 28px; background: #1a472a; color: #fff; border: none; border-radius: 6px; font-size: 15px; font-weight: 700; cursor: pointer; }
+        button:disabled { opacity: 0.5; cursor: not-allowed; }
+        .note { font-size: 12px; color: #888; margin-top: 16px; }
+    </style>
+</head>
+<body>
+    <h1>Add Black Hawk Trip to Customer Cards</h1>
+    <p>This will add the District CD Post-Harvest Meeting (Dec 15-16, Black Hawk) event to:</p>
+    <ul>
+        <li>Boerner Inc</li>
+        <li>McConnell Ent LLC</li>
+        <li>Bamford Farms</li>
+    </ul>
+    <button id="runBtn" onclick="runUpdate()">Update Customer Cards</button>
+    <div class="status" id="log"><span class="wait">Ready to run.</span></div>
+    <p class="note">You can delete this page after running it. It's a one-time utility.</p>
+
+<script>
+var AT_BASE = 'app1NuXlsl0KMFbxW';
+var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
+var AT_CUST_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Customers');
+var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
+
+var EVENT_DATA = JSON.stringify([{
+    eyebrow: "Pioneer Customer Appreciation",
+    title: "District CD Post-Harvest Meeting",
+    location: "Black Hawk, Colorado",
+    dates: ["Tue, Dec 15", "Wed, Dec 16"],
+    highlight: "Pioneer is picking up the tab. Short business meeting, happy hour, and banquet dinner — all expenses paid. Bring your spouse and enjoy the evening.",
+    agenda: [
+        {
+            day: "Tuesday",
+            date: "December 15, 2026",
+            items: [
+                { time: "2:30 pm", desc: "Arrive & Check In" },
+                { time: "3:00–5:00", desc: "Business Meeting" },
+                { time: "5:00–6:00", desc: "Social Hour" },
+                { time: "6:00 pm", desc: "Banquet Dinner" }
+            ],
+            note: "Bar open until 10:00 pm for those who choose to stay in."
+        },
+        {
+            day: "Wednesday",
+            date: "December 16, 2026",
+            items: [
+                { time: "Morning", desc: "Depart at your convenience" }
+            ],
+            note: "Safe travels home."
+        }
+    ],
+    rsvpUrl: "post-harvest-meeting.html"
+}]);
+
+var OPERATIONS = ["Boerner Inc", "McConnell Ent LLC", "Bamford Farms"];
+
+function log(msg, cls) {
+    document.getElementById('log').innerHTML += '<div class="' + (cls || '') + '">' + msg + '</div>';
+}
+
+async function findCustomer(name) {
+    // Try Name field first
+    var filter = encodeURIComponent("{Name}='" + name + "'");
+    var res = await fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=1', { headers: AT_HEADERS });
+    var data = await res.json();
+    if (data.records && data.records.length > 0) return data.records[0];
+
+    // Try Farm field
+    filter = encodeURIComponent("{Farm}='" + name + "'");
+    res = await fetch(AT_CUST_URL + '?filterByFormula=' + filter + '&maxRecords=5', { headers: AT_HEADERS });
+    data = await res.json();
+    if (data.records && data.records.length > 0) return data.records[0];
+
+    return null;
+}
+
+async function runUpdate() {
+    var btn = document.getElementById('runBtn');
+    btn.disabled = true;
+    btn.textContent = 'Running...';
+    document.getElementById('log').innerHTML = '';
+
+    var success = 0;
+    for (var i = 0; i < OPERATIONS.length; i++) {
+        var name = OPERATIONS[i];
+        log('Looking up ' + name + '...', 'wait');
+
+        try {
+            var rec = await findCustomer(name);
+            if (!rec) {
+                log('✗ ' + name + ' — NOT FOUND in Customers table. Check the name.', 'err');
+                continue;
+            }
+
+            log('Found: ' + (rec.fields.Name || name) + ' (Farm: ' + (rec.fields.Farm || 'n/a') + ')', 'wait');
+
+            var res = await fetch(AT_CUST_URL + '/' + rec.id, {
+                method: 'PATCH',
+                headers: AT_HEADERS,
+                body: JSON.stringify({ fields: { Events: EVENT_DATA } })
+            });
+            var result = await res.json();
+
+            if (result.error) {
+                log('✗ ' + name + ' — Error: ' + result.error.message, 'err');
+            } else {
+                log('✓ ' + name + ' — Black Hawk trip added to card!', 'ok');
+                success++;
+            }
+        } catch(e) {
+            log('✗ ' + name + ' — ' + e.message, 'err');
+        }
+    }
+
+    log('');
+    log('Done! ' + success + '/' + OPERATIONS.length + ' updated.', success === OPERATIONS.length ? 'ok' : 'wait');
+    btn.textContent = 'Done';
+}
+</script>
+</body>
+</html>
