@@ -133,7 +133,8 @@ function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 async function crawlCatalog() {
     console.log('Launching browser...');
     const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
+    const context = await browser.newContext();
+    const page = await context.newPage();
     const products = [];
 
     try {
@@ -180,331 +181,214 @@ async function crawlCatalog() {
             }
         }
 
-        // Visit each product detail page for full info
-        console.log(`\nScraping ${products.length} product details...`);
-        for (let i = 0; i < products.length; i++) {
-            const p = products[i];
-            if (!p.URL) continue;
-            const debug = i < 3; // verbose logging for first 3 products
-            try {
-                const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
-                if (debug) console.log(`\n  [DEBUG #${i}] Loading: ${url}`);
-                const resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(e => {
-                    if (debug) console.log(`  [DEBUG] goto error: ${e.message}`);
-                    return null;
-                });
-                if (debug && resp) console.log(`  [DEBUG] Response: ${resp.status()} ${resp.url()}`);
+        // Visit each product detail page for full info (parallel tabs)
+        const CONCURRENCY = 5;
+        console.log(`\nScraping ${products.length} product details (${CONCURRENCY} parallel tabs)...`);
 
-                await page.waitForFunction(() => {
-                    const h1 = document.querySelector('h1');
-                    return h1 && h1.textContent.trim().length > 0;
-                }, { timeout: 8000 }).catch(() => {
-                    if (debug) console.log('  [DEBUG] h1 wait timed out — page may use different heading');
-                });
-                await sleep(1000);
+        async function scrapeDetail(tab, p, idx) {
+            if (!p.URL) return;
+            const debug = idx < 3;
+            const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
+            if (debug) console.log(`\n  [DEBUG #${idx}] Loading: ${url}`);
 
-                // For first 3 products, dump full page structure
-                if (debug) {
-                    const audit = await page.evaluate(() => {
-                        const r = {};
-                        r.title = document.title;
-                        r.url = location.href;
-                        r.headings = Array.from(document.querySelectorAll('h1,h2,h3,h4')).map(h => `<${h.tagName} class="${h.className}"> ${h.textContent.trim().substring(0,100)}`);
-                        r.selects = Array.from(document.querySelectorAll('select')).map(s => {
-                            const p = s.parentElement;
-                            const pp = p ? p.parentElement : null;
-                            return {
-                                name: s.name, id: s.id, cls: s.className,
-                                parentTag: p ? `${p.tagName}.${p.className}` : '',
-                                grandparentTag: pp ? `${pp.tagName}.${pp.className}` : '',
-                                siblings: p ? Array.from(p.children).map(c => `<${c.tagName}> ${c.textContent.trim().substring(0,40)}`).slice(0,5) : [],
-                                options: Array.from(s.options).map(o => o.textContent.trim()).slice(0,15)
-                            };
-                        });
-                        r.imgs = Array.from(document.querySelectorAll('img')).filter(i => i.src && !i.src.includes('data:image/gif')).map(i => ({
-                            src: i.src.substring(0,120), alt: (i.alt||'').substring(0,60), w: i.naturalWidth, cls: i.className,
-                            parentCls: (i.parentElement?.className||'').substring(0,60)
-                        })).slice(0,10);
-                        r.priceInText = (document.body.innerText.match(/\$\s*[\d,]+\.?\d*/g) || []).slice(0,10);
-                        r.htmlSnippet = document.body.innerHTML.substring(0, 4000);
-                        return r;
-                    });
-                    console.log(`  [DEBUG] Title: ${audit.title}`);
-                    console.log(`  [DEBUG] Headings: ${JSON.stringify(audit.headings)}`);
-                    console.log(`  [DEBUG] Selects: ${JSON.stringify(audit.selects)}`);
-                    console.log(`  [DEBUG] Images: ${JSON.stringify(audit.imgs)}`);
-                    console.log(`  [DEBUG] Prices in text: ${JSON.stringify(audit.priceInText)}`);
-                    console.log(`  [DEBUG] HTML (4000): ${audit.htmlSnippet}`);
+            await tab.goto(url, { waitUntil: 'load', timeout: 20000 }).catch(e => {
+                if (debug) console.log(`  [DEBUG] goto error: ${e.message}`);
+            });
+            await tab.waitForFunction(() => {
+                const h1 = document.querySelector('h1');
+                return h1 && h1.textContent.trim().length > 0;
+            }, { timeout: 5000 }).catch(() => {});
+            await sleep(300);
+
+            if (debug) {
+                const audit = await tab.evaluate(() => {
+                    const r = {};
+                    r.title = document.title;
+                    r.headings = Array.from(document.querySelectorAll('h1,h2,h3,h4')).map(h => `<${h.tagName}> ${h.textContent.trim().substring(0,100)}`);
+                    r.selects = Array.from(document.querySelectorAll('select')).map(s => ({
+                        name: s.name, id: s.id,
+                        options: Array.from(s.options).map(o => o.textContent.trim()).slice(0,10)
+                    }));
+                    r.priceInText = (document.body.innerText.match(/\$\s*[\d,]+\.?\d*/g) || []).slice(0,5);
+                    return r;
+                });
+                console.log(`  [DEBUG] Title: ${audit.title} | Headings: ${JSON.stringify(audit.headings)}`);
+                console.log(`  [DEBUG] Selects: ${JSON.stringify(audit.selects)} | Prices: ${JSON.stringify(audit.priceInText)}`);
+            }
+
+            const detail = await tab.evaluate(() => {
+                let nameText = '';
+                const nameSelectors = ['h1', 'h2', '.product-title', '.product-name', '[class*="ProductName"]', '[class*="product-name"]', '[class*="itemname"]', '[class*="ItemName"]'];
+                for (const sel of nameSelectors) {
+                    const el = document.querySelector(sel);
+                    if (el && el.textContent.trim().length > 2) { nameText = el.textContent.trim(); break; }
                 }
+                const genericNames = ['product', 'product detail', 'product details', 'product page', 'item', 'item detail', 'detail', '4 the field online store', '4thefield.pioneer.com', 'store', 'catalog'];
+                if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                    const ogTitle = document.querySelector('meta[property="og:title"]');
+                    if (ogTitle) nameText = ogTitle.getAttribute('content') || '';
+                }
+                if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                    nameText = document.title.replace(/\s*[-|–—].*$/, '').trim();
+                }
+                if (!nameText || genericNames.includes(nameText.toLowerCase())) {
+                    const firstImg = document.querySelector('img[alt]');
+                    if (firstImg && firstImg.alt && firstImg.alt.length > 3 && !genericNames.includes(firstImg.alt.toLowerCase())) nameText = firstImg.alt.trim();
+                }
+                if (genericNames.includes((nameText || '').toLowerCase())) nameText = '';
 
-                const detail = await page.evaluate(() => {
-                    // ---- NAME ----
-                    let nameText = '';
-                    // Try h1 first, then broader selectors
-                    const nameSelectors = ['h1', 'h2', '.product-title', '.product-name', '[class*="ProductName"]', '[class*="product-name"]', '[class*="itemname"]', '[class*="ItemName"]'];
-                    for (const sel of nameSelectors) {
-                        const el = document.querySelector(sel);
-                        if (el && el.textContent.trim().length > 2) {
-                            nameText = el.textContent.trim();
-                            break;
-                        }
-                    }
-                    const genericNames = ['product', 'product detail', 'product details', 'product page', 'item', 'item detail', 'detail', '4 the field online store', '4thefield.pioneer.com', 'store', 'catalog'];
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const ogTitle = document.querySelector('meta[property="og:title"]');
-                        if (ogTitle) nameText = ogTitle.getAttribute('content') || '';
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        nameText = document.title.replace(/\s*[-|–—].*$/, '').trim();
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const crumbs = document.querySelectorAll('[class*="breadcrumb"] a, .breadcrumbs a, [class*="Breadcrumb"] a');
-                        if (crumbs.length > 0) nameText = crumbs[crumbs.length - 1].textContent.trim();
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const firstImg = document.querySelector('img[alt]');
-                        if (firstImg && firstImg.alt && firstImg.alt.length > 3 && !genericNames.includes(firstImg.alt.toLowerCase())) {
-                            nameText = firstImg.alt.trim();
-                        }
-                    }
-                    if (genericNames.includes((nameText || '').toLowerCase())) nameText = '';
-
-                    // ---- PRICE ----
-                    let bestPrice = 0;
-                    let priceText = '';
-                    // Strategy 1: elements with price-related classes
-                    const priceEls = document.querySelectorAll('.price, .product-price, [class*="price"], [class*="Price"]');
-                    for (const el of priceEls) {
-                        const m = el.textContent.match(/\$\s*([\d,]+\.?\d*)/);
+                let bestPrice = 0; let priceText = '';
+                const priceEls = document.querySelectorAll('.price, .product-price, [class*="price"], [class*="Price"]');
+                for (const el of priceEls) {
+                    const m = el.textContent.match(/\$\s*([\d,]+\.?\d*)/);
+                    if (m) { const v = parseFloat(m[1].replace(/,/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = '$' + m[1]; }}
+                }
+                if (!priceText) {
+                    const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
+                    let node;
+                    while ((node = walker.nextNode())) {
+                        const m = node.textContent.match(/\$\s*([\d,]+\.\d{2})/);
                         if (m) { const v = parseFloat(m[1].replace(/,/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = '$' + m[1]; }}
                     }
-                    // Strategy 2: scan ALL leaf text nodes for dollar amounts
-                    if (!priceText) {
-                        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-                        let node;
-                        while ((node = walker.nextNode())) {
-                            const m = node.textContent.match(/\$\s*([\d,]+\.\d{2})/);
-                            if (m) { const v = parseFloat(m[1].replace(/,/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = '$' + m[1]; }}
-                        }
-                    }
-                    // Strategy 3: body innerText scan
-                    if (!priceText) {
-                        const allMatches = document.body.innerText.match(/\$\s*[\d,]+\.\d{2}/g) || [];
-                        for (const pm of allMatches) { const v = parseFloat(pm.replace(/[$,\s]/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = pm.trim(); }}
-                    }
-
-                    // ---- SKU ----
-                    let skuText = '';
-                    const skuEl = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, [class*="item-number"], [class*="ItemNumber"]');
-                    if (skuEl) skuText = skuEl.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '');
-                    if (!skuText) {
-                        const skuMatch = document.body.innerText.match(/\b(FTF\d{4,})\b/);
-                        if (skuMatch) skuText = skuMatch[1];
-                    }
-
-                    // ---- DESCRIPTION ----
-                    const descEl = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
-                    const description = descEl ? descEl.textContent.trim().substring(0, 500) : '';
-
-                    // ---- OPTIONS (Color, Size, etc.) ----
-                    const options = [];
-                    const skipNames = ['qty', 'quantity', 'amount', 'order quantity'];
-                    const selects = document.querySelectorAll('select');
-                    for (const sel of selects) {
-                        // Find label — try many strategies
-                        let labelText = '';
-                        // 1. aria-label
-                        if (sel.getAttribute('aria-label')) labelText = sel.getAttribute('aria-label');
-                        // 2. label[for] pointing to this select
-                        if (!labelText && sel.id) {
-                            const lbl = document.querySelector('label[for="' + sel.id + '"]');
-                            if (lbl) labelText = lbl.textContent.trim();
-                        }
-                        // 3. preceding sibling (label, span, div with short text)
-                        if (!labelText) {
-                            let prev = sel.previousElementSibling;
-                            while (prev && !labelText) {
-                                const t = prev.textContent.trim();
-                                if (t.length > 0 && t.length < 50) { labelText = t; break; }
-                                prev = prev.previousElementSibling;
-                            }
-                        }
-                        // 4. parent's first child text that isn't the select itself
-                        if (!labelText && sel.parentElement) {
-                            for (const child of sel.parentElement.children) {
-                                if (child === sel) break;
-                                const t = child.textContent.trim();
-                                if (t && t.length < 50) { labelText = t; break; }
-                            }
-                        }
-                        // 5. closest container's label/legend
-                        if (!labelText) {
-                            const container = sel.closest('div, fieldset, td, .form-group, [class*="option"]');
-                            if (container) {
-                                const lbl = container.querySelector('label, legend');
-                                if (lbl && !lbl.contains(sel)) labelText = lbl.textContent.trim();
-                            }
-                        }
-                        // 6. name or id attribute
-                        if (!labelText) labelText = sel.name || sel.id || '';
-
-                        // Clean up
-                        labelText = labelText.replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '').trim();
-                        if (skipNames.some(s => labelText.toLowerCase().includes(s))) continue;
-                        if (!labelText) continue;
-
-                        const values = [];
-                        for (const opt of sel.options) {
-                            const val = opt.textContent.trim();
-                            if (opt.value && opt.value !== '' && val && !opt.disabled &&
-                                !val.toLowerCase().startsWith('select') && !val.toLowerCase().startsWith('choose') &&
-                                !val.toLowerCase().startsWith('--') && val !== '-') {
-                                values.push(val);
-                            }
-                        }
-                        if (values.length > 0) {
-                            options.push({ name: labelText, values });
-                        }
-                    }
-
-                    // Radio buttons
-                    const radioGroups = new Map();
-                    const radios = document.querySelectorAll('input[type="radio"]');
-                    for (const r of radios) {
-                        const gName = r.name || r.id;
-                        if (!gName || skipNames.some(s => gName.toLowerCase().includes(s))) continue;
-                        if (!radioGroups.has(gName)) radioGroups.set(gName, { label: '', values: [] });
-                        const group = radioGroups.get(gName);
-                        const lbl = document.querySelector('label[for="' + r.id + '"]');
-                        const val = lbl ? lbl.textContent.trim() : r.value;
-                        if (val && !group.values.includes(val)) group.values.push(val);
-                        if (!group.label) {
-                            const container = r.closest('.form-group, .option-group, fieldset, [class*="option"]');
-                            const legend = container?.querySelector('legend, label:first-child, .label');
-                            if (legend && legend !== lbl) group.label = legend.textContent.trim().replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '');
-                        }
-                    }
-                    for (const [gName, group] of radioGroups) {
-                        if (group.values.length > 0) options.push({ name: group.label || gName, values: group.values });
-                    }
-
-                    // Swatches
-                    const swatchContainers = document.querySelectorAll('[class*="swatch"], [class*="color"], [class*="Color"]');
-                    for (const container of swatchContainers) {
-                        const swatches = container.querySelectorAll('button, a, [class*="swatch-item"], [class*="color-option"]');
-                        if (swatches.length < 2) continue;
-                        const values = [];
-                        for (const sw of swatches) {
-                            const val = sw.getAttribute('title') || sw.getAttribute('aria-label') || sw.getAttribute('data-color') || sw.textContent.trim();
-                            if (val && !values.includes(val)) values.push(val);
-                        }
-                        if (values.length > 0 && !options.find(o => o.name.toLowerCase() === 'color')) options.push({ name: 'Color', values });
-                    }
-
-                    // ---- IMAGES ----
-                    const allImages = [];
-                    const seenSrc = new Set();
-                    // Broad selector for product images
-                    const imgEls = document.querySelectorAll('img');
-                    for (const im of imgEls) {
-                        const srcs = [im.getAttribute('data-zoom-image'), im.getAttribute('data-large'), im.getAttribute('data-full'), im.getAttribute('data-src'), im.src].filter(Boolean);
-                        for (const src of srcs) {
-                            if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo') && !src.includes('icon') && !src.includes('spinner') && !src.includes('badge') && !src.includes('data:image/gif') && (im.naturalWidth > 50 || !im.complete)) {
-                                seenSrc.add(src);
-                                allImages.push(src);
-                                break;
-                            }
-                        }
-                    }
-                    // Image links
-                    const imgLinks = document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"], a[href$=".jpeg"]');
-                    for (const a of imgLinks) {
-                        const href = a.getAttribute('href');
-                        if (href && !seenSrc.has(href) && !href.includes('logo') && !href.includes('icon')) {
-                            seenSrc.add(href);
-                            allImages.push(href.startsWith('http') ? href : window.location.origin + href);
-                        }
-                    }
-
-                    // Primary image — the first large one
-                    const mainImg = document.querySelector('.product-image img, .main-image img, [class*="product"] img, img');
-                    const imageUrl = mainImg && mainImg.src && !mainImg.src.includes('data:image/gif') ? mainImg.src : (allImages[0] || '');
-
-                    return { name: nameText, price: priceText, sku: skuText, description, imageUrl, options, images: allImages };
-                });
-
-                if (debug) {
-                    console.log(`  [DEBUG] Extracted — name: "${detail.name}" | price: "${detail.price}" | sku: "${detail.sku}"`);
-                    console.log(`  [DEBUG] Options: ${JSON.stringify(detail.options)}`);
-                    console.log(`  [DEBUG] Images: ${detail.images.length} found`);
                 }
 
-                if (detail.name) p.Name = detail.name;
-                if (detail.price) {
-                    const m = detail.price.match(/[\d,]+\.?\d*/);
-                    if (m) p.Price = parseFloat(m[0].replace(/,/g, ''));
+                let skuText = '';
+                const skuEl = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, [class*="item-number"], [class*="ItemNumber"]');
+                if (skuEl) skuText = skuEl.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '');
+                if (!skuText) { const skuMatch = document.body.innerText.match(/\b(FTF\d{4,})\b/); if (skuMatch) skuText = skuMatch[1]; }
+
+                const descEl = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
+                const description = descEl ? descEl.textContent.trim().substring(0, 500) : '';
+
+                const options = [];
+                const skipNames = ['qty', 'quantity', 'amount', 'order quantity'];
+                const selects = document.querySelectorAll('select');
+                for (const sel of selects) {
+                    let labelText = '';
+                    if (sel.getAttribute('aria-label')) labelText = sel.getAttribute('aria-label');
+                    if (!labelText && sel.id) { const lbl = document.querySelector('label[for="' + sel.id + '"]'); if (lbl) labelText = lbl.textContent.trim(); }
+                    if (!labelText) {
+                        let prev = sel.previousElementSibling;
+                        while (prev && !labelText) { const t = prev.textContent.trim(); if (t.length > 0 && t.length < 50) { labelText = t; break; } prev = prev.previousElementSibling; }
+                    }
+                    if (!labelText && sel.parentElement) {
+                        for (const child of sel.parentElement.children) { if (child === sel) break; const t = child.textContent.trim(); if (t && t.length < 50) { labelText = t; break; } }
+                    }
+                    if (!labelText) {
+                        const container = sel.closest('div, fieldset, td, .form-group, [class*="option"]');
+                        if (container) { const lbl = container.querySelector('label, legend'); if (lbl && !lbl.contains(sel)) labelText = lbl.textContent.trim(); }
+                    }
+                    if (!labelText) labelText = sel.name || sel.id || '';
+                    labelText = labelText.replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '').trim();
+                    if (skipNames.some(s => labelText.toLowerCase().includes(s))) continue;
+                    if (!labelText) continue;
+                    const values = [];
+                    for (const opt of sel.options) {
+                        const val = opt.textContent.trim();
+                        if (opt.value && opt.value !== '' && val && !opt.disabled && !val.toLowerCase().startsWith('select') && !val.toLowerCase().startsWith('choose') && !val.toLowerCase().startsWith('--') && val !== '-') values.push(val);
+                    }
+                    if (values.length > 0) options.push({ name: labelText, values });
                 }
-                if (detail.sku) p.SKU = detail.sku;
-                if (detail.description) p.Description = detail.description;
 
-                // Collect all images
-                const allImgs = [];
-                if (detail.images && detail.images.length > 0) {
-                    allImgs.push(...detail.images);
-                } else if (detail.imageUrl) {
-                    allImgs.push(detail.imageUrl);
-                }
-
-                // Cycle through Color dropdown to capture per-color images
-                const colorOpt = (detail.options || []).find(o => /color|colour/i.test(o.name));
-                if (colorOpt && colorOpt.values.length > 1) {
-                    if (debug) console.log(`  [DEBUG] Cycling ${colorOpt.values.length} colors: ${colorOpt.values.join(', ')}`);
-                    const selects = await page.$$('select');
-                    for (const selHandle of selects) {
-                        const isColor = await selHandle.evaluate(sel => {
-                            // Check label, name, id, parent text — anything with "color"
-                            const container = sel.closest('div, fieldset, td, tr, form');
-                            if (!container) return /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
-                            const text = container.textContent.substring(0, 200);
-                            return /color|colour/i.test(text) || /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
-                        });
-                        if (!isColor) continue;
-
-                        for (const colorVal of colorOpt.values) {
-                            try {
-                                await selHandle.selectOption({ label: colorVal });
-                                await sleep(800);
-                                const newImg = await page.evaluate(() => {
-                                    const imgs = document.querySelectorAll('img');
-                                    for (const img of imgs) {
-                                        if (img.src && img.naturalWidth > 100 && !img.src.includes('logo') && !img.src.includes('icon') && !img.src.includes('badge') && !img.src.includes('data:image')) return img.src;
-                                    }
-                                    return '';
-                                });
-                                if (newImg && !allImgs.includes(newImg)) {
-                                    allImgs.push(newImg);
-                                    if (debug) console.log(`  [DEBUG] Color "${colorVal}" → new image captured`);
-                                }
-                            } catch (e) {
-                                if (debug) console.log(`  [DEBUG] Color "${colorVal}" failed: ${e.message}`);
-                            }
-                        }
-                        break;
+                const radioGroups = new Map();
+                const radios = document.querySelectorAll('input[type="radio"]');
+                for (const r of radios) {
+                    const gName = r.name || r.id;
+                    if (!gName || skipNames.some(s => gName.toLowerCase().includes(s))) continue;
+                    if (!radioGroups.has(gName)) radioGroups.set(gName, { label: '', values: [] });
+                    const group = radioGroups.get(gName);
+                    const lbl = document.querySelector('label[for="' + r.id + '"]');
+                    const val = lbl ? lbl.textContent.trim() : r.value;
+                    if (val && !group.values.includes(val)) group.values.push(val);
+                    if (!group.label) {
+                        const container = r.closest('.form-group, .option-group, fieldset, [class*="option"]');
+                        const legend = container?.querySelector('legend, label:first-child, .label');
+                        if (legend && legend !== lbl) group.label = legend.textContent.trim().replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '');
                     }
                 }
+                for (const [gName, group] of radioGroups) { if (group.values.length > 0) options.push({ name: group.label || gName, values: group.values }); }
 
-                if (allImgs.length > 0) {
-                    p.ImageURL = allImgs[0];
-                    p.Images = JSON.stringify(allImgs);
+                const allImages = []; const seenSrc = new Set();
+                const imgEls = document.querySelectorAll('img');
+                for (const im of imgEls) {
+                    const srcs = [im.getAttribute('data-zoom-image'), im.getAttribute('data-large'), im.getAttribute('data-full'), im.getAttribute('data-src'), im.src].filter(Boolean);
+                    for (const src of srcs) {
+                        if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo') && !src.includes('icon') && !src.includes('spinner') && !src.includes('badge') && !src.includes('data:image/gif') && (im.naturalWidth > 50 || !im.complete)) {
+                            seenSrc.add(src); allImages.push(src); break;
+                        }
+                    }
                 }
-                if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
+                const imgLinks = document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"], a[href$=".jpeg"]');
+                for (const a of imgLinks) { const href = a.getAttribute('href'); if (href && !seenSrc.has(href) && !href.includes('logo') && !href.includes('icon')) { seenSrc.add(href); allImages.push(href.startsWith('http') ? href : window.location.origin + href); }}
 
-                if (debug) console.log(`  [DEBUG] Final — Name: "${p.Name}" | Price: ${p.Price} | Options: ${p.Options ? 'YES' : 'NO'} | Images: ${allImgs.length}`);
-                if (i % 10 === 0 && i > 0) console.log(`  ${i}/${products.length} done`);
-            } catch (err) {
-                console.log(`    Detail error for ${p.Name || p.URL}: ${err.message}`);
+                const mainImg = document.querySelector('.product-image img, .main-image img, [class*="product"] img, img');
+                const imageUrl = mainImg && mainImg.src && !mainImg.src.includes('data:image/gif') ? mainImg.src : (allImages[0] || '');
+
+                return { name: nameText, price: priceText, sku: skuText, description, imageUrl, options, images: allImages };
+            });
+
+            if (debug) {
+                console.log(`  [DEBUG] Extracted — name: "${detail.name}" | price: "${detail.price}" | sku: "${detail.sku}"`);
+                console.log(`  [DEBUG] Options: ${JSON.stringify(detail.options)}`);
+                console.log(`  [DEBUG] Images: ${detail.images.length} found`);
             }
+
+            if (detail.name) p.Name = detail.name;
+            if (detail.price) { const m = detail.price.match(/[\d,]+\.?\d*/); if (m) p.Price = parseFloat(m[0].replace(/,/g, '')); }
+            if (detail.sku) p.SKU = detail.sku;
+            if (detail.description) p.Description = detail.description;
+
+            const allImgs = detail.images && detail.images.length > 0 ? [...detail.images] : (detail.imageUrl ? [detail.imageUrl] : []);
+
+            const colorOpt = (detail.options || []).find(o => /color|colour/i.test(o.name));
+            if (colorOpt && colorOpt.values.length > 1) {
+                if (debug) console.log(`  [DEBUG] Cycling ${colorOpt.values.length} colors`);
+                const selects = await tab.$$('select');
+                for (const selHandle of selects) {
+                    const isColor = await selHandle.evaluate(sel => {
+                        const container = sel.closest('div, fieldset, td, tr, form');
+                        if (!container) return /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
+                        return /color|colour/i.test(container.textContent.substring(0, 200)) || /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
+                    });
+                    if (!isColor) continue;
+                    for (const colorVal of colorOpt.values) {
+                        try {
+                            await selHandle.selectOption({ label: colorVal });
+                            await sleep(400);
+                            const newImg = await tab.evaluate(() => {
+                                const imgs = document.querySelectorAll('img');
+                                for (const img of imgs) { if (img.src && img.naturalWidth > 100 && !img.src.includes('logo') && !img.src.includes('icon') && !img.src.includes('badge') && !img.src.includes('data:image')) return img.src; }
+                                return '';
+                            });
+                            if (newImg && !allImgs.includes(newImg)) allImgs.push(newImg);
+                        } catch (e) { if (debug) console.log(`  [DEBUG] Color "${colorVal}" failed: ${e.message}`); }
+                    }
+                    break;
+                }
+            }
+
+            if (allImgs.length > 0) { p.ImageURL = allImgs[0]; p.Images = JSON.stringify(allImgs); }
+            if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
+
+            if (debug) console.log(`  [DEBUG] Final — Name: "${p.Name}" | Price: ${p.Price} | Options: ${p.Options ? 'YES' : 'NO'} | Images: ${allImgs.length}`);
         }
+
+        const tabs = [];
+        for (let t = 0; t < CONCURRENCY; t++) tabs.push(await context.newPage());
+
+        let done = 0;
+        for (let i = 0; i < products.length; i += CONCURRENCY) {
+            const batch = products.slice(i, i + CONCURRENCY);
+            await Promise.all(batch.map((p, j) =>
+                scrapeDetail(tabs[j], p, i + j).catch(err => {
+                    console.log(`    Detail error [${i+j}]: ${err.message}`);
+                })
+            ));
+            done += batch.length;
+            if (done % 25 === 0 || done === products.length) console.log(`  ${done}/${products.length} done`);
+        }
+
+        for (const tab of tabs) await tab.close();
 
     } finally {
         await browser.close();

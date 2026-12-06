@@ -46,7 +46,7 @@ jobs:
   crawl-toolsofmarketing:
     if: ${{ github.event_name == 'schedule' || github.event.inputs.source == 'both' || github.event.inputs.source == 'toolsofmarketing' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 60
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
 
