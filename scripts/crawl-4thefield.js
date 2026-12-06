@@ -1,7 +1,7 @@
 /**
  * 4 The Field Pioneer Merchandise Crawler
- * Scrapes product catalog from 4thefield.pioneer.com
- * and pushes to Airtable "Merchandise" table.
+ * Uses the Four51 JSON API to fetch product data reliably.
+ * Phase 2 captures per-color product images via DOM interaction.
  *
  * Run via GitHub Actions or: node scripts/crawl-4thefield.js
  * Requires env vars: AIRTABLE_TOKEN, AIRTABLE_BASE
@@ -59,7 +59,6 @@ async function getExistingProducts() {
 async function upsertProducts(products, existing) {
     let created = 0, updated = 0;
 
-    // Deduplicate products by key (SKU or Name) — keep last seen
     const deduped = new Map();
     for (const p of products) {
         const key = p.SKU || p.Name;
@@ -87,7 +86,8 @@ async function upsertProducts(products, existing) {
             InStock: p.InStock !== false,
             LastCrawled: new Date().toISOString().split('T')[0],
             Options: p.Options || '',
-            Images: p.Images || ''
+            Images: p.Images || '',
+            ColorImages: p.ColorImages || ''
         };
 
         if (recordId) {
@@ -97,7 +97,6 @@ async function upsertProducts(products, existing) {
         }
     }
 
-    // Batch create in groups of 10
     for (let i = 0; i < toCreate.length; i += 10) {
         const batch = toCreate.slice(i, i + 10);
         await airtableFetch('', {
@@ -108,7 +107,6 @@ async function upsertProducts(products, existing) {
         if (i + 10 < toCreate.length) await sleep(250);
     }
 
-    // Batch update in groups of 10 — deduplicate by record ID within each batch
     const seenIds = new Set();
     const dedupedUpdates = toUpdate.filter(r => {
         if (seenIds.has(r.id)) return false;
@@ -130,460 +128,268 @@ async function upsertProducts(products, existing) {
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
 
+function stripHtml(html) {
+    if (!html) return '';
+    return html.replace(/<[^>]+>/g, ' ').replace(/&nbsp;/g, ' ').replace(/\s+/g, ' ').trim().substring(0, 500);
+}
+
+async function fetchApi(page, path) {
+    return page.evaluate(async (p) => {
+        const r = await fetch(p);
+        if (!r.ok) throw new Error(`API ${r.status}`);
+        return r.json();
+    }, path);
+}
+
+async function captureColorImagesForProduct(page, sku) {
+    try {
+        await page.goto(`${SITE}/store/product/${sku}`, {
+            waitUntil: 'networkidle', timeout: 20000
+        });
+        await page.waitForSelector('select', { timeout: 8000 });
+        await sleep(1500);
+
+        const colorOptions = await page.evaluate(() => {
+            const selects = document.querySelectorAll('select');
+            if (!selects.length || typeof angular === 'undefined') return null;
+            let scope = angular.element(selects[0]).scope();
+            while (scope && !scope.customfield) scope = scope.$parent;
+            if (!scope?.customfield) return null;
+            const cf = scope.customfield;
+            if (!cf.DefinesVariant || !/color|colour/i.test(cf.Name)) return null;
+            return cf.Options.map((o, i) => ({ index: i, value: o.Value }));
+        });
+        if (!colorOptions || colorOptions.length === 0) return null;
+
+        const colorMap = {};
+        const selects = await page.$$('select');
+        for (const opt of colorOptions) {
+            await selects[0].selectOption({ value: String(opt.index) });
+            await sleep(1500);
+            const imgUrl = await page.evaluate(() => {
+                let found = null;
+                function walk(scope) {
+                    if (!scope || found) return;
+                    if (scope.LineItem?.Variant?.LargeImageUrl) { found = scope.LineItem.Variant.LargeImageUrl; return; }
+                    walk(scope.$$childHead);
+                    walk(scope.$$nextSibling);
+                }
+                walk(angular.element(document.body).scope().$root);
+                return found;
+            });
+            if (imgUrl) colorMap[opt.value] = imgUrl;
+        }
+
+        const uniqueUrls = new Set(Object.values(colorMap));
+        if (uniqueUrls.size <= 1) return null;
+        return colorMap;
+    } catch (e) {
+        console.log(`    Color image error ${sku}: ${e.message}`);
+        return null;
+    }
+}
+
+async function captureColorImages(products, browser) {
+    const withColors = products.filter(p => {
+        if (!p.Options) return false;
+        try {
+            const opts = JSON.parse(p.Options);
+            return opts.some(o => /color|colour/i.test(o.name));
+        } catch { return false; }
+    });
+    console.log(`\nCapturing per-color images for ${withColors.length} products...`);
+    if (withColors.length === 0) return;
+
+    // Load catalog to establish session for all tabs
+    const setupPage = await browser.newPage();
+    await setupPage.goto(`${SITE}/store/catalog`, { waitUntil: 'networkidle', timeout: 60000 });
+    await sleep(2000);
+    await setupPage.close();
+
+    const PARALLEL = 3;
+    let done = 0;
+    let captured = 0;
+
+    for (let i = 0; i < withColors.length; i += PARALLEL) {
+        const batch = withColors.slice(i, i + PARALLEL);
+        const pages = await Promise.all(batch.map(() => browser.newPage()));
+
+        const results = await Promise.all(batch.map(async (product, j) => {
+            const colorMap = await captureColorImagesForProduct(pages[j], product.SKU);
+            if (colorMap) {
+                product.ColorImages = JSON.stringify(colorMap);
+                return 1;
+            }
+            return 0;
+        }));
+
+        await Promise.all(pages.map(p => p.close()));
+        captured += results.reduce((a, b) => a + b, 0);
+        done += batch.length;
+        if (done % 15 === 0 || done === withColors.length) {
+            console.log(`  ${done}/${withColors.length} products checked, ${captured} with color images`);
+        }
+    }
+    console.log(`  Color images captured: ${captured}`);
+}
+
 async function crawlCatalog() {
     console.log('Launching browser...');
     const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
-    const products = [];
 
     try {
-        console.log('Loading catalog...');
-        await page.goto(`${SITE}/store/catalog`, { waitUntil: 'domcontentloaded', timeout: 60000 });
-        await sleep(3000);
-
-        // Get all category links from the sidebar
-        const categoryLinks = await page.evaluate(() => {
-            const links = [];
-            const anchors = document.querySelectorAll('a[href*="/store/"]');
-            for (const a of anchors) {
-                const href = a.getAttribute('href');
-                const text = a.textContent.trim();
-                if (href && text && !href.includes('/cart') && !href.includes('/checkout') && !href.includes('/catalog')) {
-                    links.push({ href, name: text });
-                }
-            }
-            return links;
+        const page = await browser.newPage();
+        console.log('Loading catalog to establish session...');
+        await page.goto(`${SITE}/store/catalog`, {
+            waitUntil: 'networkidle', timeout: 60000
         });
+        await sleep(2000);
+        console.log('Session established at:', page.url());
 
-        console.log(`Found ${categoryLinks.length} categories`);
+        // Build category map from the API
+        console.log('\nFetching categories...');
+        const categories = await fetchApi(page, '/api/store/categories');
+        const categoryMap = new Map();
+        for (const cat of categories) {
+            for (const sub of (cat.SubCategories || [])) {
+                categoryMap.set(sub.InteropID, sub.Name);
+            }
+            categoryMap.set(cat.InteropID, cat.Name);
+        }
+        console.log(`  ${categoryMap.size} categories loaded`);
 
-        // Also scrape the main catalog page for featured products
-        const mainProducts = await scrapeProductList(page);
-        products.push(...mainProducts);
+        // Fetch all products from the list API (paginated, max 100 per page)
+        console.log('\nFetching product list...');
+        const allRaw = [];
+        let pg = 1;
+        while (true) {
+            const data = await fetchApi(page, `/api/store/Products?page=${pg}&pagesize=100`);
+            allRaw.push(...(data.List || []));
+            console.log(`  Page ${pg}: ${data.List?.length || 0} products (total so far: ${allRaw.length}/${data.Count})`);
+            if (allRaw.length >= data.Count || !data.List?.length) break;
+            pg++;
+        }
+        console.log(`  Total products from API: ${allRaw.length}`);
 
-        // Visit each category
-        for (const cat of categoryLinks) {
-            console.log(`  Crawling category: ${cat.name}`);
-            try {
-                const url = cat.href.startsWith('http') ? cat.href : SITE + cat.href;
-                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 30000 });
-                await sleep(2000);
-
-                const catProducts = await scrapeProductList(page, cat.name);
-                for (const p of catProducts) {
-                    if (!products.find(x => x.URL === p.URL || (x.SKU && x.SKU === p.SKU))) {
-                        products.push(p);
-                    }
-                }
-            } catch (err) {
-                console.log(`    Error on ${cat.name}: ${err.message}`);
+        // For products with specs (Color/Size), fetch detail for options
+        const needsDetail = allRaw.filter(p => p.SpecCount > 0);
+        console.log(`\nFetching specs for ${needsDetail.length} products with options...`);
+        const specMap = new Map();
+        const BATCH = 5;
+        for (let i = 0; i < needsDetail.length; i += BATCH) {
+            const batch = needsDetail.slice(i, i + BATCH);
+            const results = await Promise.all(batch.map(p =>
+                fetchApi(page, `/api/store/Products/${p.InteropID}?page=1&pagesize=10`)
+                    .catch(err => {
+                        console.log(`    Spec error ${p.InteropID}: ${err.message}`);
+                        return null;
+                    })
+            ));
+            for (let j = 0; j < batch.length; j++) {
+                if (results[j]?.Specs) specMap.set(batch[j].InteropID, results[j].Specs);
+            }
+            const done = Math.min(i + BATCH, needsDetail.length);
+            if (done % 25 === 0 || done === needsDetail.length) {
+                console.log(`  ${done}/${needsDetail.length} done`);
             }
         }
 
-        // Visit each product detail page for full info
-        console.log(`\nScraping ${products.length} product details...`);
-        for (let i = 0; i < products.length; i++) {
-            const p = products[i];
-            if (!p.URL) continue;
-            const debug = i < 3; // verbose logging for first 3 products
-            try {
-                const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
-                if (debug) console.log(`\n  [DEBUG #${i}] Loading: ${url}`);
-                const resp = await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(e => {
-                    if (debug) console.log(`  [DEBUG] goto error: ${e.message}`);
-                    return null;
-                });
-                if (debug && resp) console.log(`  [DEBUG] Response: ${resp.status()} ${resp.url()}`);
+        // Build product objects
+        console.log('\nBuilding product records...');
+        const products = [];
+        for (const raw of allRaw) {
+            const sku = raw.InteropID || raw.ExternalID || '';
+            const price = raw.StandardPriceSchedule?.PriceBreaks?.[0]?.Price || null;
 
-                await page.waitForFunction(() => {
-                    const h1 = document.querySelector('h1');
-                    return h1 && h1.textContent.trim().length > 0;
-                }, { timeout: 8000 }).catch(() => {
-                    if (debug) console.log('  [DEBUG] h1 wait timed out — page may use different heading');
-                });
-                await sleep(1000);
-
-                // For first 3 products, dump full page structure
-                if (debug) {
-                    const audit = await page.evaluate(() => {
-                        const r = {};
-                        r.title = document.title;
-                        r.url = location.href;
-                        r.headings = Array.from(document.querySelectorAll('h1,h2,h3,h4')).map(h => `<${h.tagName} class="${h.className}"> ${h.textContent.trim().substring(0,100)}`);
-                        r.selects = Array.from(document.querySelectorAll('select')).map(s => {
-                            const p = s.parentElement;
-                            const pp = p ? p.parentElement : null;
-                            return {
-                                name: s.name, id: s.id, cls: s.className,
-                                parentTag: p ? `${p.tagName}.${p.className}` : '',
-                                grandparentTag: pp ? `${pp.tagName}.${pp.className}` : '',
-                                siblings: p ? Array.from(p.children).map(c => `<${c.tagName}> ${c.textContent.trim().substring(0,40)}`).slice(0,5) : [],
-                                options: Array.from(s.options).map(o => o.textContent.trim()).slice(0,15)
-                            };
-                        });
-                        r.imgs = Array.from(document.querySelectorAll('img')).filter(i => i.src && !i.src.includes('data:image/gif')).map(i => ({
-                            src: i.src.substring(0,120), alt: (i.alt||'').substring(0,60), w: i.naturalWidth, cls: i.className,
-                            parentCls: (i.parentElement?.className||'').substring(0,60)
-                        })).slice(0,10);
-                        r.priceInText = (document.body.innerText.match(/\$\s*[\d,]+\.?\d*/g) || []).slice(0,10);
-                        r.htmlSnippet = document.body.innerHTML.substring(0, 4000);
-                        return r;
-                    });
-                    console.log(`  [DEBUG] Title: ${audit.title}`);
-                    console.log(`  [DEBUG] Headings: ${JSON.stringify(audit.headings)}`);
-                    console.log(`  [DEBUG] Selects: ${JSON.stringify(audit.selects)}`);
-                    console.log(`  [DEBUG] Images: ${JSON.stringify(audit.imgs)}`);
-                    console.log(`  [DEBUG] Prices in text: ${JSON.stringify(audit.priceInText)}`);
-                    console.log(`  [DEBUG] HTML (4000): ${audit.htmlSnippet}`);
-                }
-
-                const detail = await page.evaluate(() => {
-                    // ---- NAME ----
-                    let nameText = '';
-                    // Try h1 first, then broader selectors
-                    const nameSelectors = ['h1', 'h2', '.product-title', '.product-name', '[class*="ProductName"]', '[class*="product-name"]', '[class*="itemname"]', '[class*="ItemName"]'];
-                    for (const sel of nameSelectors) {
-                        const el = document.querySelector(sel);
-                        if (el && el.textContent.trim().length > 2) {
-                            nameText = el.textContent.trim();
-                            break;
-                        }
-                    }
-                    const genericNames = ['product', 'product detail', 'product details', 'product page', 'item', 'item detail', 'detail', '4 the field online store', '4thefield.pioneer.com', 'store', 'catalog'];
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const ogTitle = document.querySelector('meta[property="og:title"]');
-                        if (ogTitle) nameText = ogTitle.getAttribute('content') || '';
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        nameText = document.title.replace(/\s*[-|–—].*$/, '').trim();
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const crumbs = document.querySelectorAll('[class*="breadcrumb"] a, .breadcrumbs a, [class*="Breadcrumb"] a');
-                        if (crumbs.length > 0) nameText = crumbs[crumbs.length - 1].textContent.trim();
-                    }
-                    if (!nameText || genericNames.includes(nameText.toLowerCase())) {
-                        const firstImg = document.querySelector('img[alt]');
-                        if (firstImg && firstImg.alt && firstImg.alt.length > 3 && !genericNames.includes(firstImg.alt.toLowerCase())) {
-                            nameText = firstImg.alt.trim();
-                        }
-                    }
-                    if (genericNames.includes((nameText || '').toLowerCase())) nameText = '';
-
-                    // ---- PRICE ----
-                    let bestPrice = 0;
-                    let priceText = '';
-                    // Strategy 1: elements with price-related classes
-                    const priceEls = document.querySelectorAll('.price, .product-price, [class*="price"], [class*="Price"]');
-                    for (const el of priceEls) {
-                        const m = el.textContent.match(/\$\s*([\d,]+\.?\d*)/);
-                        if (m) { const v = parseFloat(m[1].replace(/,/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = '$' + m[1]; }}
-                    }
-                    // Strategy 2: scan ALL leaf text nodes for dollar amounts
-                    if (!priceText) {
-                        const walker = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT);
-                        let node;
-                        while ((node = walker.nextNode())) {
-                            const m = node.textContent.match(/\$\s*([\d,]+\.\d{2})/);
-                            if (m) { const v = parseFloat(m[1].replace(/,/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = '$' + m[1]; }}
-                        }
-                    }
-                    // Strategy 3: body innerText scan
-                    if (!priceText) {
-                        const allMatches = document.body.innerText.match(/\$\s*[\d,]+\.\d{2}/g) || [];
-                        for (const pm of allMatches) { const v = parseFloat(pm.replace(/[$,\s]/g,'')); if (v > bestPrice && v < 50000) { bestPrice = v; priceText = pm.trim(); }}
-                    }
-
-                    // ---- SKU ----
-                    let skuText = '';
-                    const skuEl = document.querySelector('[class*="sku"], [class*="SKU"], .product-code, [class*="item-number"], [class*="ItemNumber"]');
-                    if (skuEl) skuText = skuEl.textContent.trim().replace(/^(SKU|Item|#):?\s*/i, '');
-                    if (!skuText) {
-                        const skuMatch = document.body.innerText.match(/\b(FTF\d{4,})\b/);
-                        if (skuMatch) skuText = skuMatch[1];
-                    }
-
-                    // ---- DESCRIPTION ----
-                    const descEl = document.querySelector('.product-description, .description, [class*="description"], [class*="Description"]');
-                    const description = descEl ? descEl.textContent.trim().substring(0, 500) : '';
-
-                    // ---- OPTIONS (Color, Size, etc.) ----
-                    const options = [];
-                    const skipNames = ['qty', 'quantity', 'amount', 'order quantity'];
-                    const selects = document.querySelectorAll('select');
-                    for (const sel of selects) {
-                        // Find label — try many strategies
-                        let labelText = '';
-                        // 1. aria-label
-                        if (sel.getAttribute('aria-label')) labelText = sel.getAttribute('aria-label');
-                        // 2. label[for] pointing to this select
-                        if (!labelText && sel.id) {
-                            const lbl = document.querySelector('label[for="' + sel.id + '"]');
-                            if (lbl) labelText = lbl.textContent.trim();
-                        }
-                        // 3. preceding sibling (label, span, div with short text)
-                        if (!labelText) {
-                            let prev = sel.previousElementSibling;
-                            while (prev && !labelText) {
-                                const t = prev.textContent.trim();
-                                if (t.length > 0 && t.length < 50) { labelText = t; break; }
-                                prev = prev.previousElementSibling;
-                            }
-                        }
-                        // 4. parent's first child text that isn't the select itself
-                        if (!labelText && sel.parentElement) {
-                            for (const child of sel.parentElement.children) {
-                                if (child === sel) break;
-                                const t = child.textContent.trim();
-                                if (t && t.length < 50) { labelText = t; break; }
-                            }
-                        }
-                        // 5. closest container's label/legend
-                        if (!labelText) {
-                            const container = sel.closest('div, fieldset, td, .form-group, [class*="option"]');
-                            if (container) {
-                                const lbl = container.querySelector('label, legend');
-                                if (lbl && !lbl.contains(sel)) labelText = lbl.textContent.trim();
-                            }
-                        }
-                        // 6. name or id attribute
-                        if (!labelText) labelText = sel.name || sel.id || '';
-
-                        // Clean up
-                        labelText = labelText.replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '').trim();
-                        if (skipNames.some(s => labelText.toLowerCase().includes(s))) continue;
-                        if (!labelText) continue;
-
-                        const values = [];
-                        for (const opt of sel.options) {
-                            const val = opt.textContent.trim();
-                            if (opt.value && opt.value !== '' && val && !opt.disabled &&
-                                !val.toLowerCase().startsWith('select') && !val.toLowerCase().startsWith('choose') &&
-                                !val.toLowerCase().startsWith('--') && val !== '-') {
-                                values.push(val);
-                            }
-                        }
+            // Build options from specs
+            const specs = specMap.get(sku);
+            const options = [];
+            if (specs) {
+                for (const [specName, spec] of Object.entries(specs)) {
+                    if (!spec.Options || spec.Options.length === 0) continue;
+                    if (/color|colour|size|style|fit/i.test(specName)) {
+                        const values = spec.Options
+                            .sort((a, b) => a.ListOrder - b.ListOrder)
+                            .map(o => {
+                                if (o.Markup > 0) return `${o.Value} (+$${o.Markup.toFixed(2)})`;
+                                return o.Value;
+                            })
+                            .filter(v => v);
                         if (values.length > 0) {
-                            options.push({ name: labelText, values });
+                            options.push({ name: spec.Label || specName, values });
                         }
-                    }
-
-                    // Radio buttons
-                    const radioGroups = new Map();
-                    const radios = document.querySelectorAll('input[type="radio"]');
-                    for (const r of radios) {
-                        const gName = r.name || r.id;
-                        if (!gName || skipNames.some(s => gName.toLowerCase().includes(s))) continue;
-                        if (!radioGroups.has(gName)) radioGroups.set(gName, { label: '', values: [] });
-                        const group = radioGroups.get(gName);
-                        const lbl = document.querySelector('label[for="' + r.id + '"]');
-                        const val = lbl ? lbl.textContent.trim() : r.value;
-                        if (val && !group.values.includes(val)) group.values.push(val);
-                        if (!group.label) {
-                            const container = r.closest('.form-group, .option-group, fieldset, [class*="option"]');
-                            const legend = container?.querySelector('legend, label:first-child, .label');
-                            if (legend && legend !== lbl) group.label = legend.textContent.trim().replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '');
-                        }
-                    }
-                    for (const [gName, group] of radioGroups) {
-                        if (group.values.length > 0) options.push({ name: group.label || gName, values: group.values });
-                    }
-
-                    // Swatches
-                    const swatchContainers = document.querySelectorAll('[class*="swatch"], [class*="color"], [class*="Color"]');
-                    for (const container of swatchContainers) {
-                        const swatches = container.querySelectorAll('button, a, [class*="swatch-item"], [class*="color-option"]');
-                        if (swatches.length < 2) continue;
-                        const values = [];
-                        for (const sw of swatches) {
-                            const val = sw.getAttribute('title') || sw.getAttribute('aria-label') || sw.getAttribute('data-color') || sw.textContent.trim();
-                            if (val && !values.includes(val)) values.push(val);
-                        }
-                        if (values.length > 0 && !options.find(o => o.name.toLowerCase() === 'color')) options.push({ name: 'Color', values });
-                    }
-
-                    // ---- IMAGES ----
-                    const allImages = [];
-                    const seenSrc = new Set();
-                    // Broad selector for product images
-                    const imgEls = document.querySelectorAll('img');
-                    for (const im of imgEls) {
-                        const srcs = [im.getAttribute('data-zoom-image'), im.getAttribute('data-large'), im.getAttribute('data-full'), im.getAttribute('data-src'), im.src].filter(Boolean);
-                        for (const src of srcs) {
-                            if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo') && !src.includes('icon') && !src.includes('spinner') && !src.includes('badge') && !src.includes('data:image/gif') && (im.naturalWidth > 50 || !im.complete)) {
-                                seenSrc.add(src);
-                                allImages.push(src);
-                                break;
-                            }
-                        }
-                    }
-                    // Image links
-                    const imgLinks = document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"], a[href$=".jpeg"]');
-                    for (const a of imgLinks) {
-                        const href = a.getAttribute('href');
-                        if (href && !seenSrc.has(href) && !href.includes('logo') && !href.includes('icon')) {
-                            seenSrc.add(href);
-                            allImages.push(href.startsWith('http') ? href : window.location.origin + href);
-                        }
-                    }
-
-                    // Primary image — the first large one
-                    const mainImg = document.querySelector('.product-image img, .main-image img, [class*="product"] img, img');
-                    const imageUrl = mainImg && mainImg.src && !mainImg.src.includes('data:image/gif') ? mainImg.src : (allImages[0] || '');
-
-                    return { name: nameText, price: priceText, sku: skuText, description, imageUrl, options, images: allImages };
-                });
-
-                if (debug) {
-                    console.log(`  [DEBUG] Extracted — name: "${detail.name}" | price: "${detail.price}" | sku: "${detail.sku}"`);
-                    console.log(`  [DEBUG] Options: ${JSON.stringify(detail.options)}`);
-                    console.log(`  [DEBUG] Images: ${detail.images.length} found`);
-                }
-
-                if (detail.name) p.Name = detail.name;
-                if (detail.price) {
-                    const m = detail.price.match(/[\d,]+\.?\d*/);
-                    if (m) p.Price = parseFloat(m[0].replace(/,/g, ''));
-                }
-                if (detail.sku) p.SKU = detail.sku;
-                if (detail.description) p.Description = detail.description;
-
-                // Collect all images
-                const allImgs = [];
-                if (detail.images && detail.images.length > 0) {
-                    allImgs.push(...detail.images);
-                } else if (detail.imageUrl) {
-                    allImgs.push(detail.imageUrl);
-                }
-
-                // Cycle through Color dropdown to capture per-color images
-                const colorOpt = (detail.options || []).find(o => /color|colour/i.test(o.name));
-                if (colorOpt && colorOpt.values.length > 1) {
-                    if (debug) console.log(`  [DEBUG] Cycling ${colorOpt.values.length} colors: ${colorOpt.values.join(', ')}`);
-                    const selects = await page.$$('select');
-                    for (const selHandle of selects) {
-                        const isColor = await selHandle.evaluate(sel => {
-                            // Check label, name, id, parent text — anything with "color"
-                            const container = sel.closest('div, fieldset, td, tr, form');
-                            if (!container) return /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
-                            const text = container.textContent.substring(0, 200);
-                            return /color|colour/i.test(text) || /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
-                        });
-                        if (!isColor) continue;
-
-                        for (const colorVal of colorOpt.values) {
-                            try {
-                                await selHandle.selectOption({ label: colorVal });
-                                await sleep(800);
-                                const newImg = await page.evaluate(() => {
-                                    const imgs = document.querySelectorAll('img');
-                                    for (const img of imgs) {
-                                        if (img.src && img.naturalWidth > 100 && !img.src.includes('logo') && !img.src.includes('icon') && !img.src.includes('badge') && !img.src.includes('data:image')) return img.src;
-                                    }
-                                    return '';
-                                });
-                                if (newImg && !allImgs.includes(newImg)) {
-                                    allImgs.push(newImg);
-                                    if (debug) console.log(`  [DEBUG] Color "${colorVal}" → new image captured`);
-                                }
-                            } catch (e) {
-                                if (debug) console.log(`  [DEBUG] Color "${colorVal}" failed: ${e.message}`);
-                            }
-                        }
-                        break;
                     }
                 }
-
-                if (allImgs.length > 0) {
-                    p.ImageURL = allImgs[0];
-                    p.Images = JSON.stringify(allImgs);
-                }
-                if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
-
-                if (debug) console.log(`  [DEBUG] Final — Name: "${p.Name}" | Price: ${p.Price} | Options: ${p.Options ? 'YES' : 'NO'} | Images: ${allImgs.length}`);
-                if (i % 10 === 0 && i > 0) console.log(`  ${i}/${products.length} done`);
-            } catch (err) {
-                console.log(`    Detail error for ${p.Name || p.URL}: ${err.message}`);
-            }
-        }
-
-    } finally {
-        await browser.close();
-    }
-
-    return products;
-}
-
-async function scrapeProductList(page, category) {
-    return page.evaluate(({ cat, siteUrl }) => {
-        const items = [];
-        function absUrl(href) {
-            if (!href) return '';
-            if (href.startsWith('http')) return href;
-            return siteUrl + (href.startsWith('/') ? '' : '/') + href;
-        }
-
-        const cards = document.querySelectorAll(
-            '.product-card, .product-item, .product, [class*="product-list"] > *, .grid-item, .item-cell, [class*="ProductCard"]'
-        );
-
-        for (const card of cards) {
-            const link = card.querySelector('a[href]');
-            const img = card.querySelector('img');
-            const name = card.querySelector('h2, h3, h4, .product-name, .product-title, .name');
-            const price = card.querySelector('.price, .product-price, [class*="price"]');
-
-            if (!link && !img && !name) continue;
-
-            let priceVal = '';
-            if (price) {
-                const m = price.textContent.match(/\$[\d,]+\.?\d*/);
-                if (m) priceVal = m[0];
             }
 
-            const nameText = name ? name.textContent.trim() : (img ? img.alt || '' : '');
+            // Collect images
+            const images = [];
+            if (raw.LargeImageUrl) images.push(raw.LargeImageUrl);
+            if (raw.SmallImageUrl && raw.SmallImageUrl !== raw.LargeImageUrl) images.push(raw.SmallImageUrl);
 
-            items.push({
-                Name: nameText || 'Product',
-                URL: link ? absUrl(link.getAttribute('href')) : '',
-                ImageURL: img ? img.src : '',
-                Price: priceVal ? parseFloat(priceVal.replace(/[$,]/g, '')) : null,
-                Category: cat || 'Featured',
-                SKU: '',
-                Description: '',
-                InStock: true
+            products.push({
+                Name: raw.Name || '',
+                SKU: sku,
+                Category: '',
+                Price: price,
+                ImageURL: images[0] || '',
+                URL: `${SITE}/store/product/${sku}`,
+                Description: stripHtml(raw.Description),
+                InStock: raw.AllowStdOrders !== false,
+                Options: options.length > 0 ? JSON.stringify(options) : '',
+                Images: images.length > 1 ? JSON.stringify(images) : '',
+                ColorImages: ''
             });
         }
 
-        if (items.length === 0) {
-            const links = document.querySelectorAll('a[href*="/product"], a[href*="/item"], a[href*="/store/"]');
-            for (const link of links) {
-                const img = link.querySelector('img');
-                if (!img) continue;
-                const href = link.getAttribute('href');
-                if (href.includes('/cart') || href.includes('/checkout') || href.includes('/catalog')) continue;
-                items.push({
-                    Name: img.alt || link.textContent.trim() || 'Product',
-                    URL: absUrl(href),
-                    ImageURL: img.src || '',
-                    Price: null,
-                    Category: cat || 'Featured',
-                    SKU: '',
-                    Description: '',
-                    InStock: true
-                });
+        // Map categories by fetching each category's product list
+        console.log('\nMapping product categories...');
+        const skuToProduct = new Map(products.map(p => [p.SKU, p]));
+        for (const [catId, catName] of categoryMap) {
+            try {
+                const catData = await fetchApi(page, `/api/store/Products?page=1&pagesize=200&categoryInteropID=${catId}`);
+                if (catData.List) {
+                    for (const item of catData.List) {
+                        const prod = skuToProduct.get(item.InteropID);
+                        if (prod && !prod.Category) prod.Category = catName;
+                    }
+                }
+            } catch (e) {
+                console.log(`    Category error ${catId}: ${e.message}`);
             }
         }
 
-        return items;
-    }, { cat: category, siteUrl: SITE });
+        await page.close();
+
+        // Phase 2: capture per-color images via DOM interaction
+        await captureColorImages(products, browser);
+
+        return products;
+    } finally {
+        await browser.close();
+    }
 }
 
 async function main() {
-    console.log('=== 4 The Field Crawler ===');
+    console.log('=== 4 The Field Crawler (API mode) ===');
     console.log(`${new Date().toISOString()}\n`);
 
     const products = await crawlCatalog();
     console.log(`\nTotal products found: ${products.length}`);
+
+    // Log some samples
+    const withPrice = products.filter(p => p.Price);
+    const withOptions = products.filter(p => p.Options);
+    const withImages = products.filter(p => p.ImageURL);
+    const withColorImages = products.filter(p => p.ColorImages);
+    console.log(`  With price: ${withPrice.length}`);
+    console.log(`  With options: ${withOptions.length}`);
+    console.log(`  With images: ${withImages.length}`);
+    console.log(`  With color images: ${withColorImages.length}`);
+    console.log('\nSample products:');
+    for (const p of products.slice(0, 3)) {
+        console.log(`  ${p.Name} | $${p.Price} | ${p.Options ? 'Has options' : 'No options'} | ${p.ImageURL ? 'Has image' : 'No image'}`);
+    }
 
     if (products.length === 0) {
         console.log('No products found. Check if the site structure has changed.');

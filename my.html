@@ -1268,6 +1268,7 @@ function renderShop() {
 // === Product Modal ===
 var pmQty = 1;
 var pmId = null;
+var pmColorImages = null;
 
 function openProductModal(id) {
     var item = allMerch.find(function(m) { return m._id === id; });
@@ -1277,6 +1278,10 @@ function openProductModal(id) {
 
     var options = [];
     try { if (item.Options) options = JSON.parse(item.Options); } catch(e) {}
+
+    var colorImgs = {};
+    try { if (item.ColorImages) colorImgs = JSON.parse(item.ColorImages); } catch(e) {}
+    pmColorImages = Object.keys(colorImgs).length > 0 ? colorImgs : null;
 
     var images = [];
     try { if (item.Images) images = JSON.parse(item.Images); } catch(e) {}
@@ -1318,9 +1323,10 @@ function openProductModal(id) {
     if (options.length > 0) {
         html += '<div class="pm-options">';
         options.forEach(function(opt, idx) {
+            var isColor = /color|colour/i.test(opt.name);
             html += '<div class="pm-option-group">';
             html += '<div class="pm-option-label">' + escHtml(opt.name) + '</div>';
-            html += '<select class="pm-option-select" id="pmOpt' + idx + '" data-optname="' + escHtml(opt.name) + '">';
+            html += '<select class="pm-option-select" id="pmOpt' + idx + '" data-optname="' + escHtml(opt.name) + '"' + (isColor ? ' onchange="pmColorChange(this)"' : '') + '>';
             html += '<option value="">Select ' + escHtml(opt.name) + '</option>';
             opt.values.forEach(function(v) {
                 html += '<option value="' + escHtml(v) + '">' + escHtml(v) + '</option>';
@@ -1366,6 +1372,15 @@ function pmSwitchImg(src, thumb) {
     thumb.classList.add('active');
 }
 
+function pmColorChange(sel) {
+    if (!pmColorImages) return;
+    var color = sel.value.replace(/\s*\(\+\$[\d.]+\)$/, '');
+    var imgUrl = pmColorImages[color];
+    if (imgUrl) {
+        document.getElementById('pmMainImg').innerHTML = '<img src="' + escHtml(imgUrl) + '" alt="" style="width:100%;height:100%;object-fit:contain;padding:8px">';
+    }
+}
+
 function pmChangeQty(delta) {
     pmQty = Math.max(1, pmQty + delta);
     document.getElementById('pmQtyVal').textContent = pmQty;
@@ -1396,6 +1411,12 @@ function pmAddToCart() {
     var optKey = Object.keys(selectedOptions).sort().map(function(k) { return k + ':' + selectedOptions[k]; }).join('|');
     var cartKey = item._id + '||' + optKey;
 
+    var cartImg = item.ImageURL || '';
+    if (pmColorImages && selectedOptions.Color) {
+        var cleanColor = selectedOptions.Color.replace(/\s*\(\+\$[\d.]+\)$/, '');
+        if (pmColorImages[cleanColor]) cartImg = pmColorImages[cleanColor];
+    }
+
     var existing = cart.find(function(c) { return c.cartKey === cartKey; });
     if (existing) {
         existing.qty += pmQty;
@@ -1405,7 +1426,7 @@ function pmAddToCart() {
             cartKey: cartKey,
             Name: item.Name,
             Price: parseFloat(item.Price) * PF,
-            ImageURL: item.ImageURL || '',
+            ImageURL: cartImg,
             Source: item.Source || '',
             options: selectedOptions,
             qty: pmQty
