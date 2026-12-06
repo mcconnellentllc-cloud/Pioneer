@@ -625,6 +625,7 @@
                 <div class="farm" id="custFarm"></div>
             </div>
             <div class="card-actions">
+                <a href="admin.html" id="backToAdmin" style="display:none;background:var(--pioneer-green);color:#fff;border-color:var(--pioneer-green);">Back to Admin</a>
                 <a href="members.html">Member Dashboard</a>
                 <button onclick="handleLogout()">Sign Out</button>
             </div>
@@ -804,6 +805,7 @@ var AT_ORDER_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURICom
 var AT_MSG_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Messages');
 var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN, 'Content-Type': 'application/json' };
 
+var isAdminView = false;
 var currentCustomer = null;
 var allMerch = [];
 var allMessages = [];
@@ -1630,6 +1632,10 @@ function sendMessage() {
 (function() {
     var params = new URLSearchParams(window.location.search);
     var token = params.get('k');
+    if (params.get('ref') === 'admin') {
+        isAdminView = true;
+        document.getElementById('backToAdmin').style.display = '';
+    }
     if (token) {
         window.history.replaceState({}, '', window.location.pathname);
         loginByToken(token);
