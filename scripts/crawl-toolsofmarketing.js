@@ -419,12 +419,16 @@ async function crawlCatalog() {
 
                 const allImages = []; const seenSrc = new Set();
                 const junkPatterns = ['placeholder', 'logo', 'icon', 'spinner', 'badge', 'data:image/gif',
-                    'ToM2', 'ToM_', 'PioneerHorizontal', 'acsbapp', 'SiteData/SiteID', 'spacer', 'blank',
+                    'ToM2', 'ToM_', 'tom-', 'PioneerHorizontal', 'acsbapp',
+                    'SiteData', 'spacer', 'blank', 'themes/', 'template',
                     'facebook', 'twitter', 'instagram', 'linkedin', 'youtube', 'social', 'pixel', 'tracking'];
+                const junkAlt = ['logo', 'tools of marketing', 'pioneer horizontal', 'brand', 'banner'];
                 function isJunk(src) { const s = src.toLowerCase(); return junkPatterns.some(p => s.includes(p.toLowerCase())); }
+                function isJunkAlt(alt) { const a = (alt || '').toLowerCase(); return junkAlt.some(p => a.includes(p)); }
                 const imgEls = document.querySelectorAll('img');
                 for (const im of imgEls) {
-                    if (im.closest('header, footer, nav, [class*="header"], [class*="footer"], [class*="Header"], [class*="Footer"], [class*="nav-"]')) continue;
+                    if (im.closest('header, footer, nav, [class*="header"], [class*="footer"], [class*="Header"], [class*="Footer"], [class*="nav-"], [class*="sidebar"], aside')) continue;
+                    if (isJunkAlt(im.alt) || isJunkAlt(im.title)) continue;
                     const srcs = [im.getAttribute('data-zoom-image'), im.getAttribute('data-large'), im.getAttribute('data-full'), im.getAttribute('data-src'), im.src].filter(Boolean);
                     for (const src of srcs) {
                         if (src && !seenSrc.has(src) && !isJunk(src) && (im.naturalWidth > 50 || !im.complete)) {
@@ -448,6 +452,7 @@ async function crawlCatalog() {
                 console.log(`  [DEBUG] Extracted — name: "${detail.name}" | price: "${detail.price}" | sku: "${detail.sku}"`);
                 console.log(`  [DEBUG] Options: ${JSON.stringify(detail.options)}`);
                 console.log(`  [DEBUG] Images: ${detail.images.length} found`);
+                for (const imgUrl of detail.images.slice(0, 3)) console.log(`  [DEBUG] IMG: ${imgUrl}`);
             }
 
             if (detail.name) p.Name = detail.name;
