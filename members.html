@@ -752,6 +752,107 @@
             text-decoration: none;
             font-weight: 700;
         }
+
+        /* Merchandise Banner */
+        .merch-banner {
+            display: flex;
+            align-items: center;
+            gap: 24px;
+            background: linear-gradient(135deg, var(--green-dark) 0%, var(--green-medium) 100%);
+            border: 2px solid var(--gold);
+            border-radius: 12px;
+            padding: 28px 32px;
+            margin-bottom: 16px;
+            text-decoration: none;
+            color: #fff;
+            transition: box-shadow 0.2s, transform 0.2s;
+            position: relative;
+            overflow: hidden;
+        }
+        .merch-banner::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -20%;
+            width: 300px;
+            height: 300px;
+            background: radial-gradient(circle, rgba(201,162,39,0.1) 0%, transparent 70%);
+            pointer-events: none;
+        }
+        .merch-banner:hover {
+            box-shadow: 0 8px 32px rgba(0,0,0,0.25);
+            transform: translateY(-2px);
+        }
+        .merch-icon {
+            flex-shrink: 0;
+            width: 60px;
+            height: 60px;
+            background: rgba(255,255,255,0.12);
+            border: 1px solid rgba(255,255,255,0.2);
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            overflow: hidden;
+        }
+        .merch-icon img {
+            width: 44px;
+            height: 44px;
+            object-fit: contain;
+        }
+        .merch-text {
+            flex: 1;
+            min-width: 0;
+        }
+        .merch-tag {
+            display: inline-block;
+            background: var(--gold);
+            color: var(--green-dark);
+            font-size: 9px;
+            font-weight: 800;
+            letter-spacing: 2px;
+            text-transform: uppercase;
+            padding: 3px 10px;
+            border-radius: 3px;
+            margin-bottom: 6px;
+        }
+        .merch-title {
+            font-family: var(--font-heading);
+            font-size: 22px;
+            font-weight: 700;
+            color: #fff;
+            margin-bottom: 4px;
+            line-height: 1.2;
+        }
+        .merch-sub {
+            font-size: 14px;
+            color: rgba(255,255,255,0.65);
+            line-height: 1.4;
+        }
+        .merch-cta {
+            flex-shrink: 0;
+            background: var(--gold);
+            color: var(--green-dark);
+            font-size: 13px;
+            font-weight: 800;
+            padding: 10px 22px;
+            border-radius: 6px;
+            letter-spacing: 0.5px;
+            text-transform: uppercase;
+            transition: background 0.15s;
+        }
+        .merch-banner:hover .merch-cta {
+            background: #d4ad2e;
+        }
+        @media (max-width: 600px) {
+            .merch-banner {
+                flex-direction: column;
+                text-align: center;
+                padding: 24px 20px;
+                gap: 16px;
+            }
+            .merch-cta { width: 100%; text-align: center; }
+        }
         @media (max-width: 768px) {
             .stat-bar { grid-template-columns: 1fr; }
             .cta-bar { flex-wrap: wrap; gap: 8px; text-align: center; justify-content: center; }
@@ -870,6 +971,16 @@
                     <a href="pioneer-days.html" style="background:var(--pioneer-green-dark);color:#fff;padding:4px 12px;border-radius:4px;text-decoration:none;font-weight:700;font-size:12px;">Pioneer Days Nov 30&ndash;Dec 4</a>
                 </div>
 
+                <a href="merchandise.html" class="merch-banner">
+                    <div class="merch-icon"><img src="images/logo-nav.svg" alt="Pioneer"></div>
+                    <div class="merch-text">
+                        <div class="merch-tag">New</div>
+                        <div class="merch-title">Pioneer Merchandise</div>
+                        <div class="merch-sub">Hats, jackets, gear &amp; more &mdash; from 4 The Field &amp; Tools of Marketing</div>
+                    </div>
+                    <div class="merch-cta">Shop Now &rarr;</div>
+                </a>
+
                 <div class="section-cards">
                     <div class="section-card">
                         <div class="section-card-header hdr-results">The Results Are In</div>
@@ -915,7 +1026,7 @@
                             <a href="davis.html" class="sc-link">Davis Stations</a>
                             <a href="enviromonitor-setup.html" class="sc-link">EnviroMonitor Setup</a>
                             <a href="https://agcompanyb2c.b2clogin.com/agcompanyb2c.onmicrosoft.com/oauth2/v2.0/authorize?p=B2C_1_Pioneer_PROD&client_id=efee0769-edcb-42fe-a278-e347b9017e72&nonce=nzoqrkecqmcthemhkaub&redirect_uri=https%3A%2F%2Fwww.pioneer.com%2Fus%2Fredirect.html&scope=https%3A%2F%2Fagcompanyb2c.onmicrosoft.com%2Fapiprod%2Fwrite%20https%3A%2F%2Fagcompanyb2c.onmicrosoft.com%2Fapiprod%2Fread%20offline_access%20openid&response_type=code+id_token&prompt=login&ui_locales=en&response_mode=query" class="sc-link sc-ext" target="_blank" rel="noopener">Pioneer Account</a>
-                            <a href="https://www.togoag.com/shop/pioneer-customers/UTUDVLOMMLNZIYF7JFQO4IXB" class="sc-link sc-ext" target="_blank" rel="noopener">Merchandise</a>
+                            <a href="merchandise.html" class="sc-link">Pioneer Merchandise</a>
                             <a href="https://www.pioneer.com/us" class="sc-link sc-ext" target="_blank" rel="noopener">Pioneer.com</a>
                         </div>
                     </div>
