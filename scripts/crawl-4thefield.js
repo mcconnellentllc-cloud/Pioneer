@@ -187,7 +187,11 @@ async function crawlCatalog() {
             if (!p.URL) continue;
             try {
                 const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
-                await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+                await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => null);
+                await page.waitForFunction(() => {
+                    const h1 = document.querySelector('h1');
+                    return h1 && h1.textContent.trim().length > 0;
+                }, { timeout: 8000 }).catch(() => null);
                 await sleep(1000);
 
                 const detail = await page.evaluate(() => {
@@ -252,7 +256,7 @@ async function crawlCatalog() {
                             }
                         }
                         if (!labelText) labelText = sel.getAttribute('aria-label') || sel.name || sel.id || '';
-                        labelText = labelText.replace(/[:\s*]+$/, '').trim();
+                        labelText = labelText.replace(/\s*\*?\s*required\s*$/i, '').replace(/[:\s*]+$/, '').trim();
                         if (skipNames.some(s => labelText.toLowerCase().includes(s))) continue;
                         if (!labelText) continue;
                         const values = [];
@@ -360,11 +364,49 @@ async function crawlCatalog() {
                 }
                 if (detail.sku) p.SKU = detail.sku;
                 if (detail.description) p.Description = detail.description;
+
+                // Collect all images — start with what the page shows at load
+                const allImgs = [];
                 if (detail.images && detail.images.length > 0) {
-                    p.ImageURL = detail.images[0];
-                    p.Images = JSON.stringify(detail.images);
+                    allImgs.push(...detail.images);
                 } else if (detail.imageUrl) {
-                    p.ImageURL = detail.imageUrl;
+                    allImgs.push(detail.imageUrl);
+                }
+
+                // Cycle through Color dropdown to capture per-color images
+                const colorOpt = (detail.options || []).find(o => /color|colour/i.test(o.name));
+                if (colorOpt && colorOpt.values.length > 1) {
+                    const selects = await page.$$('select');
+                    for (const selHandle of selects) {
+                        const isColor = await selHandle.evaluate(sel => {
+                            const container = sel.closest('div, fieldset, td, tr, .form-group');
+                            if (!container) return false;
+                            const lbl = container.querySelector('label, legend, span');
+                            if (lbl && /color|colour/i.test(lbl.textContent)) return true;
+                            return /color|colour/i.test(sel.name || '') || /color|colour/i.test(sel.id || '');
+                        });
+                        if (!isColor) continue;
+
+                        for (const colorVal of colorOpt.values) {
+                            try {
+                                await selHandle.selectOption({ label: colorVal });
+                                await sleep(800);
+                                const newImg = await page.evaluate(() => {
+                                    const img = document.querySelector('.product-image img, [class*="product"] img');
+                                    return img ? img.src : '';
+                                });
+                                if (newImg && !allImgs.includes(newImg) && !newImg.includes('logo') && !newImg.includes('icon') && !newImg.includes('badge')) {
+                                    allImgs.push(newImg);
+                                }
+                            } catch (e) { /* color option failed */ }
+                        }
+                        break;
+                    }
+                }
+
+                if (allImgs.length > 0) {
+                    p.ImageURL = allImgs[0];
+                    p.Images = JSON.stringify(allImgs);
                 }
                 if (detail.options && detail.options.length > 0) p.Options = JSON.stringify(detail.options);
 
