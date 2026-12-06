@@ -17,6 +17,8 @@ on:
           - both
           - 4thefield
           - toolsofmarketing
+          - audit-4tf
+          - audit-tom
 
 jobs:
   crawl-4thefield:
@@ -64,3 +66,38 @@ jobs:
           TOM_EMAIL: ${{ secrets.TOM_EMAIL }}
           TOM_PASSWORD: ${{ secrets.TOM_PASSWORD }}
         run: node scripts/crawl-toolsofmarketing.js
+
+  audit-4tf:
+    if: ${{ github.event.inputs.source == 'audit-4tf' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+      - name: Audit 4TF page structure
+        run: node scripts/audit-4tf.js
+
+  audit-tom:
+    if: ${{ github.event.inputs.source == 'audit-tom' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+      - name: Audit TOM page structure
+        env:
+          TOM_EMAIL: ${{ secrets.TOM_EMAIL }}
+          TOM_PASSWORD: ${{ secrets.TOM_PASSWORD }}
+        run: node scripts/audit-tom.js
