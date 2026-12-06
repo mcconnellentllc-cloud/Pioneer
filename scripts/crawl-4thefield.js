@@ -59,57 +59,70 @@ async function getExistingProducts() {
 async function upsertProducts(products, existing) {
     let created = 0, updated = 0;
 
-    const batches = [];
-    for (let i = 0; i < products.length; i += 10) {
-        batches.push(products.slice(i, i + 10));
+    // Deduplicate products by key (SKU or Name) — keep last seen
+    const deduped = new Map();
+    for (const p of products) {
+        const key = p.SKU || p.Name;
+        if (!key) continue;
+        deduped.set(key, p);
+    }
+    const unique = Array.from(deduped.values());
+    console.log(`  Unique products after dedup: ${unique.length} (from ${products.length})`);
+
+    const toCreate = [];
+    const toUpdate = [];
+
+    for (const p of unique) {
+        const key = p.SKU || p.Name;
+        const recordId = existing.get(key);
+        const fields = {
+            Name: p.Name,
+            SKU: p.SKU || '',
+            Category: p.Category || '',
+            Price: p.Price || null,
+            ImageURL: p.ImageURL || '',
+            URL: p.URL || '',
+            Description: p.Description || '',
+            Source: SOURCE,
+            InStock: p.InStock !== false,
+            LastCrawled: new Date().toISOString().split('T')[0],
+            Options: p.Options || '',
+            Images: p.Images || ''
+        };
+
+        if (recordId) {
+            toUpdate.push({ id: recordId, fields });
+        } else {
+            toCreate.push({ fields });
+        }
     }
 
-    for (const batch of batches) {
-        const toCreate = [];
-        const toUpdate = [];
+    // Batch create in groups of 10
+    for (let i = 0; i < toCreate.length; i += 10) {
+        const batch = toCreate.slice(i, i + 10);
+        await airtableFetch('', {
+            method: 'POST',
+            body: JSON.stringify({ records: batch })
+        });
+        created += batch.length;
+        if (i + 10 < toCreate.length) await sleep(250);
+    }
 
-        for (const p of batch) {
-            const key = p.SKU || p.Name;
-            const recordId = existing.get(key);
-            const fields = {
-                Name: p.Name,
-                SKU: p.SKU || '',
-                Category: p.Category || '',
-                Price: p.Price || null,
-                ImageURL: p.ImageURL || '',
-                URL: p.URL || '',
-                Description: p.Description || '',
-                Source: SOURCE,
-                InStock: p.InStock !== false,
-                LastCrawled: new Date().toISOString().split('T')[0],
-                Options: p.Options || '',
-                Images: p.Images || ''
-            };
-
-            if (recordId) {
-                toUpdate.push({ id: recordId, fields });
-            } else {
-                toCreate.push({ fields });
-            }
-        }
-
-        if (toCreate.length > 0) {
-            await airtableFetch('', {
-                method: 'POST',
-                body: JSON.stringify({ records: toCreate })
-            });
-            created += toCreate.length;
-        }
-
-        if (toUpdate.length > 0) {
-            await airtableFetch('', {
-                method: 'PATCH',
-                body: JSON.stringify({ records: toUpdate })
-            });
-            updated += toUpdate.length;
-        }
-
-        if (batches.length > 1) await sleep(250);
+    // Batch update in groups of 10 — deduplicate by record ID within each batch
+    const seenIds = new Set();
+    const dedupedUpdates = toUpdate.filter(r => {
+        if (seenIds.has(r.id)) return false;
+        seenIds.add(r.id);
+        return true;
+    });
+    for (let i = 0; i < dedupedUpdates.length; i += 10) {
+        const batch = dedupedUpdates.slice(i, i + 10);
+        await airtableFetch('', {
+            method: 'PATCH',
+            body: JSON.stringify({ records: batch })
+        });
+        updated += batch.length;
+        if (i + 10 < dedupedUpdates.length) await sleep(250);
     }
 
     console.log(`  Created: ${created}, Updated: ${updated}`);
