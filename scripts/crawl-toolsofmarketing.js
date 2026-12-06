@@ -290,7 +290,7 @@ async function crawlCatalog() {
         }
 
         // Get product details using parallel tabs
-        const CONCURRENCY = 3;
+        const CONCURRENCY = 6;
         console.log(`\nScraping ${products.length} product details (${CONCURRENCY} parallel tabs)...`);
 
         // Scrape a single product detail in a given page tab
@@ -301,14 +301,14 @@ async function crawlCatalog() {
             url = url.replace('://toolsofmarketing-pioneer.com', '://www.toolsofmarketing-pioneer.com');
             if (debug) console.log(`\n  [DEBUG #${idx}] Loading: ${url}`);
 
-            await tab.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(e => {
+            await tab.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 }).catch(e => {
                 if (debug) console.log(`  [DEBUG] goto error: ${e.message}`);
             });
             await tab.waitForFunction(() => {
                 const h = document.querySelector('h1, h2, .product-name, [class*="ItemName"]');
                 return h && h.textContent.trim().length > 0;
-            }, { timeout: 8000 }).catch(() => {});
-            await sleep(500);
+            }, { timeout: 10000 }).catch(() => {});
+            await sleep(1500);
 
             if (debug) {
                 const audit = await tab.evaluate(() => {
