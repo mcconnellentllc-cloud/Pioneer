@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="robots" content="noindex, nofollow">
+    <title>Merchandise Audit</title>
+    <style>
+        body { font-family: -apple-system, 'Inter', sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; background: #f5f6f8; color: #172b4d; }
+        h1 { font-size: 22px; color: #1a472a; margin-bottom: 4px; }
+        .sub { font-size: 13px; color: #7a869a; margin-bottom: 20px; }
+        .summary { display: flex; gap: 12px; flex-wrap: wrap; margin-bottom: 24px; }
+        .sum-card { background: #fff; border: 1px solid #dfe1e6; border-radius: 10px; padding: 16px 20px; flex: 1; min-width: 140px; text-align: center; }
+        .sum-card .num { font-size: 28px; font-weight: 700; font-family: 'IBM Plex Mono', monospace; }
+        .sum-card .lbl { font-size: 11px; color: #7a869a; text-transform: uppercase; letter-spacing: 1px; margin-top: 2px; }
+        .sum-card.warn .num { color: #de350b; }
+        .sum-card.ok .num { color: #1a6b2c; }
+        .sum-card.info .num { color: #1a472a; }
+
+        .filters { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; align-items: center; }
+        .filter-btn { padding: 6px 14px; border-radius: 20px; font-size: 12px; font-weight: 600; border: 1px solid #dfe1e6; background: #fff; color: #42526e; cursor: pointer; }
+        .filter-btn.active { background: #1a472a; color: #fff; border-color: #1a472a; }
+        .filter-btn:hover:not(.active) { border-color: #1a472a; color: #1a472a; }
+        .search { flex: 1; min-width: 200px; padding: 8px 14px; border: 1px solid #dfe1e6; border-radius: 6px; font-size: 13px; background: #fff; }
+
+        .product-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(320px, 1fr)); gap: 16px; }
+        .prod-card { background: #fff; border: 1px solid #dfe1e6; border-radius: 10px; overflow: hidden; }
+        .prod-card.issue { border-color: #de350b; border-width: 2px; }
+        .prod-imgs { display: flex; gap: 4px; padding: 8px; overflow-x: auto; background: #fafafa; min-height: 100px; align-items: center; }
+        .prod-imgs img { height: 90px; border-radius: 4px; object-fit: contain; border: 1px solid #eee; cursor: pointer; flex-shrink: 0; }
+        .prod-imgs img.primary { border: 2px solid #1a472a; }
+        .prod-imgs .no-img { color: #de350b; font-size: 12px; font-style: italic; padding: 20px; }
+        .prod-body { padding: 12px 14px; }
+        .prod-name { font-weight: 600; font-size: 14px; color: #172b4d; }
+        .prod-name.missing { color: #de350b; font-style: italic; }
+        .prod-sku { font-size: 11px; color: #7a869a; font-family: monospace; }
+        .prod-source { display: inline-block; font-size: 10px; padding: 2px 8px; border-radius: 3px; background: #e8ebe4; color: #1a472a; font-weight: 600; margin-top: 4px; }
+        .prod-cat { font-size: 11px; color: #7a869a; margin-top: 2px; }
+        .prod-price { font-size: 16px; font-weight: 700; color: #1a472a; font-family: monospace; margin-top: 6px; }
+        .prod-price.missing { color: #de350b; }
+        .prod-options { margin-top: 8px; }
+        .prod-opt { font-size: 12px; margin-bottom: 4px; }
+        .prod-opt .opt-name { font-weight: 600; color: #42526e; }
+        .prod-opt .opt-vals { color: #7a869a; }
+        .prod-flags { display: flex; gap: 4px; flex-wrap: wrap; margin-top: 8px; }
+        .flag { font-size: 10px; padding: 2px 6px; border-radius: 3px; font-weight: 600; }
+        .flag.red { background: rgba(222,53,11,0.1); color: #de350b; }
+        .flag.green { background: rgba(26,107,44,0.1); color: #1a6b2c; }
+        .flag.yellow { background: rgba(184,150,12,0.1); color: #b8960c; }
+
+        .loading { text-align: center; padding: 60px; color: #7a869a; font-size: 14px; }
+
+        .img-modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 1000; align-items: center; justify-content: center; padding: 20px; cursor: pointer; }
+        .img-modal.active { display: flex; }
+        .img-modal img { max-width: 90vw; max-height: 90vh; object-fit: contain; border-radius: 8px; }
+
+        @media (max-width: 600px) { .product-grid { grid-template-columns: 1fr; } .summary { flex-direction: column; } }
+    </style>
+</head>
+<body>
+    <h1>Merchandise Audit</h1>
+    <p class="sub">Post-crawl data check — verifying all products, prices, images, and options from run #16</p>
+
+    <div class="summary" id="summary"></div>
+    <div class="filters" id="filters"></div>
+    <div id="content"><div class="loading">Loading merchandise from Airtable...</div></div>
+
+    <div class="img-modal" id="imgModal" onclick="this.classList.remove('active')">
+        <img id="imgModalSrc" src="">
+    </div>
+
+<script>
+var AT_BASE = 'app1NuXlsl0KMFbxW';
+var AT_TOKEN = 'patHIt2PyWkCWV1cz.f237c55211f452d9778946cac976bea1752fb173ecff3c81225fb1b2a1288120';
+var AT_URL = 'https://api.airtable.com/v0/' + AT_BASE + '/' + encodeURIComponent('Merchandise');
+var AT_HEADERS = { 'Authorization': 'Bearer ' + AT_TOKEN };
+
+var allProducts = [];
+var currentFilter = 'all';
+var searchQuery = '';
+
+async function loadAll() {
+    var records = [];
+    var offset = null;
+    do {
+        var url = AT_URL + '?pageSize=100';
+        if (offset) url += '&offset=' + encodeURIComponent(offset);
+        var res = await fetch(url, { headers: AT_HEADERS });
+        var data = await res.json();
+        records = records.concat(data.records || []);
+        offset = data.offset || null;
+    } while (offset);
+
+    allProducts = records.map(function(r) {
+        var f = r.fields;
+        var images = [];
+        if (f.Images) {
+            try { images = JSON.parse(f.Images); } catch(e) {}
+        }
+        var options = [];
+        if (f.Options) {
+            try { options = JSON.parse(f.Options); } catch(e) {}
+        }
+        var issues = [];
+        if (!f.Price) issues.push('No price');
+        if (!f.Name || f.Name === 'Product') issues.push('No name');
+        if (!f.ImageURL) issues.push('No image');
+        if (images.length === 0 && !f.ImageURL) issues.push('Zero images');
+
+        return {
+            id: r.id,
+            name: f.Name || '',
+            sku: f.SKU || '',
+            price: f.Price || null,
+            imageUrl: f.ImageURL || '',
+            images: images,
+            url: f.URL || '',
+            category: f.Category || '',
+            source: f.Source || '',
+            description: f.Description || '',
+            options: options,
+            inStock: f.InStock !== false,
+            lastCrawled: f.LastCrawled || '',
+            issues: issues
+        };
+    });
+
+    renderSummary();
+    renderFilters();
+    renderProducts();
+}
+
+function renderSummary() {
+    var total = allProducts.length;
+    var noPrice = allProducts.filter(function(p) { return !p.price; }).length;
+    var noImage = allProducts.filter(function(p) { return !p.imageUrl; }).length;
+    var noName = allProducts.filter(function(p) { return !p.name || p.name === 'Product'; }).length;
+    var hasOptions = allProducts.filter(function(p) { return p.options.length > 0; }).length;
+    var multiImg = allProducts.filter(function(p) { return p.images.length > 1; }).length;
+    var tom = allProducts.filter(function(p) { return p.source === 'Tools of Marketing'; }).length;
+    var ftf = allProducts.filter(function(p) { return p.source === '4 The Field'; }).length;
+
+    var html = '';
+    html += '<div class="sum-card info"><div class="num">' + total + '</div><div class="lbl">Total Products</div></div>';
+    html += '<div class="sum-card ' + (noPrice > 0 ? 'warn' : 'ok') + '"><div class="num">' + noPrice + '</div><div class="lbl">Missing Price</div></div>';
+    html += '<div class="sum-card ' + (noImage > 0 ? 'warn' : 'ok') + '"><div class="num">' + noImage + '</div><div class="lbl">Missing Image</div></div>';
+    html += '<div class="sum-card ' + (noName > 0 ? 'warn' : 'ok') + '"><div class="num">' + noName + '</div><div class="lbl">Missing Name</div></div>';
+    html += '<div class="sum-card ok"><div class="num">' + hasOptions + '</div><div class="lbl">Have Options</div></div>';
+    html += '<div class="sum-card ok"><div class="num">' + multiImg + '</div><div class="lbl">Multi-Image</div></div>';
+    html += '<div class="sum-card info"><div class="num">' + ftf + '</div><div class="lbl">4 The Field</div></div>';
+    html += '<div class="sum-card info"><div class="num">' + tom + '</div><div class="lbl">Tools of Mktg</div></div>';
+    document.getElementById('summary').innerHTML = html;
+}
+
+function renderFilters() {
+    var html = '';
+    html += '<button class="filter-btn active" data-f="all" onclick="setFilter(this)">All</button>';
+    html += '<button class="filter-btn" data-f="issues" onclick="setFilter(this)">Has Issues</button>';
+    html += '<button class="filter-btn" data-f="no-price" onclick="setFilter(this)">No Price</button>';
+    html += '<button class="filter-btn" data-f="no-image" onclick="setFilter(this)">No Image</button>';
+    html += '<button class="filter-btn" data-f="no-name" onclick="setFilter(this)">No Name</button>';
+    html += '<button class="filter-btn" data-f="has-options" onclick="setFilter(this)">Has Options</button>';
+    html += '<button class="filter-btn" data-f="multi-img" onclick="setFilter(this)">Multi-Image</button>';
+    html += '<button class="filter-btn" data-f="4tf" onclick="setFilter(this)">4 The Field</button>';
+    html += '<button class="filter-btn" data-f="tom" onclick="setFilter(this)">Tools of Mktg</button>';
+    html += '<input class="search" type="text" placeholder="Search products..." oninput="searchQuery=this.value.toLowerCase();renderProducts()">';
+    document.getElementById('filters').innerHTML = html;
+}
+
+function setFilter(btn) {
+    document.querySelectorAll('.filter-btn').forEach(function(b) { b.classList.remove('active'); });
+    btn.classList.add('active');
+    currentFilter = btn.getAttribute('data-f');
+    renderProducts();
+}
+
+function filterProducts() {
+    return allProducts.filter(function(p) {
+        if (searchQuery && p.name.toLowerCase().indexOf(searchQuery) === -1 && p.sku.toLowerCase().indexOf(searchQuery) === -1 && p.category.toLowerCase().indexOf(searchQuery) === -1) return false;
+        switch(currentFilter) {
+            case 'issues': return p.issues.length > 0;
+            case 'no-price': return !p.price;
+            case 'no-image': return !p.imageUrl;
+            case 'no-name': return !p.name || p.name === 'Product';
+            case 'has-options': return p.options.length > 0;
+            case 'multi-img': return p.images.length > 1;
+            case '4tf': return p.source === '4 The Field';
+            case 'tom': return p.source === 'Tools of Marketing';
+            default: return true;
+        }
+    });
+}
+
+function renderProducts() {
+    var filtered = filterProducts();
+    if (filtered.length === 0) {
+        document.getElementById('content').innerHTML = '<div class="loading">No products match this filter.</div>';
+        return;
+    }
+
+    var html = '<p style="font-size:12px;color:#7a869a;margin-bottom:12px;">Showing ' + filtered.length + ' of ' + allProducts.length + ' products</p>';
+    html += '<div class="product-grid">';
+
+    filtered.forEach(function(p) {
+        var hasIssue = p.issues.length > 0;
+        html += '<div class="prod-card' + (hasIssue ? ' issue' : '') + '">';
+
+        // Images row
+        html += '<div class="prod-imgs">';
+        if (p.imageUrl) {
+            html += '<img src="' + esc(p.imageUrl) + '" class="primary" onclick="showImg(this.src)" title="Primary image">';
+        }
+        if (p.images.length > 0) {
+            p.images.forEach(function(src, idx) {
+                if (src !== p.imageUrl) {
+                    html += '<img src="' + esc(src) + '" onclick="showImg(this.src)" title="Image ' + (idx+1) + '">';
+                }
+            });
+        }
+        if (!p.imageUrl && p.images.length === 0) {
+            html += '<div class="no-img">No images</div>';
+        }
+        html += '</div>';
+
+        // Info
+        html += '<div class="prod-body">';
+        html += '<div class="prod-name' + (!p.name || p.name === 'Product' ? ' missing' : '') + '">' + esc(p.name || 'NO NAME') + '</div>';
+        if (p.sku) html += '<div class="prod-sku">SKU: ' + esc(p.sku) + '</div>';
+        html += '<span class="prod-source">' + esc(p.source) + '</span>';
+        if (p.category) html += '<div class="prod-cat">' + esc(p.category) + '</div>';
+        html += '<div class="prod-price' + (!p.price ? ' missing' : '') + '">' + (p.price ? '$' + p.price.toFixed(2) : 'NO PRICE') + '</div>';
+
+        // Options
+        if (p.options.length > 0) {
+            html += '<div class="prod-options">';
+            p.options.forEach(function(opt) {
+                html += '<div class="prod-opt"><span class="opt-name">' + esc(opt.name) + ':</span> <span class="opt-vals">' + opt.values.map(esc).join(', ') + '</span></div>';
+            });
+            html += '</div>';
+        }
+
+        // Flags
+        html += '<div class="prod-flags">';
+        if (p.images.length > 1) html += '<span class="flag green">' + p.images.length + ' images</span>';
+        else if (p.images.length === 1 || p.imageUrl) html += '<span class="flag yellow">1 image</span>';
+        if (p.options.length > 0) html += '<span class="flag green">' + p.options.length + ' option(s)</span>';
+        p.issues.forEach(function(iss) {
+            html += '<span class="flag red">' + esc(iss) + '</span>';
+        });
+        if (p.url) html += '<a href="' + esc(p.url) + '" target="_blank" class="flag green" style="text-decoration:none;">View source</a>';
+        html += '</div>';
+
+        html += '</div></div>';
+    });
+
+    html += '</div>';
+    document.getElementById('content').innerHTML = html;
+}
+
+function showImg(src) {
+    document.getElementById('imgModalSrc').src = src;
+    document.getElementById('imgModal').classList.add('active');
+}
+
+function esc(s) {
+    var d = document.createElement('div');
+    d.textContent = s || '';
+    return d.innerHTML;
+}
+
+loadAll();
+</script>
+</body>
+</html>
