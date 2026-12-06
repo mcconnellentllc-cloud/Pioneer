@@ -13,7 +13,7 @@ const AT_BASE = process.env.AIRTABLE_BASE || 'app1NuXlsl0KMFbxW';
 const AT_TOKEN = process.env.AIRTABLE_TOKEN;
 const AT_TABLE = 'Merchandise';
 const AT_URL = `https://api.airtable.com/v0/${AT_BASE}/${encodeURIComponent(AT_TABLE)}`;
-const SITE = 'https://toolsofmarketing-pioneer.com';
+const SITE = 'https://www.toolsofmarketing-pioneer.com';
 const SOURCE = 'Tools of Marketing';
 
 const TOM_EMAIL = process.env.TOM_EMAIL;
@@ -231,7 +231,8 @@ async function crawlCatalog() {
                 if (!href || !text || seen.has(href)) continue;
                 if (href.match(/\/Group\/.*\.htm/i)) {
                     seen.add(href);
-                    const fullUrl = href.startsWith('http') ? href : site + href;
+                    let fullUrl = href.startsWith('http') ? href : site + href;
+                    fullUrl = fullUrl.replace('://toolsofmarketing-pioneer.com', '://www.toolsofmarketing-pioneer.com');
                     links.push({ href: fullUrl, name: text });
                 }
             }
@@ -294,7 +295,8 @@ async function crawlCatalog() {
             const p = products[i];
             if (!p.URL) continue;
             try {
-                const url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
+                let url = p.URL.startsWith('http') ? p.URL : SITE + p.URL;
+                url = url.replace('://toolsofmarketing-pioneer.com', '://www.toolsofmarketing-pioneer.com');
                 await page.goto(url, { waitUntil: 'networkidle', timeout: 30000 }).catch(() => null);
                 await page.waitForFunction(() => {
                     const h = document.querySelector('h1, h2, .product-name, [class*="ItemName"]');
