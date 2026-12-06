@@ -309,20 +309,28 @@ async function crawlCatalog() {
                 for (const [gName, group] of radioGroups) { if (group.values.length > 0) options.push({ name: group.label || gName, values: group.values }); }
 
                 const allImages = []; const seenSrc = new Set();
+                const junkPatterns = ['placeholder', 'logo', 'icon', 'spinner', 'badge', 'data:image/gif',
+                    'spacer', 'blank', 'facebook', 'twitter', 'instagram', 'linkedin', 'youtube',
+                    'social', 'pixel', 'tracking', 'banner', 'promo-bar'];
+                function isJunk(src) { const s = src.toLowerCase(); return junkPatterns.some(p => s.includes(p)); }
                 const imgEls = document.querySelectorAll('img');
                 for (const im of imgEls) {
+                    if (im.closest('header, footer, nav, [class*="header"], [class*="footer"], [class*="nav-bar"]')) continue;
                     const srcs = [im.getAttribute('data-zoom-image'), im.getAttribute('data-large'), im.getAttribute('data-full'), im.getAttribute('data-src'), im.src].filter(Boolean);
                     for (const src of srcs) {
-                        if (src && !seenSrc.has(src) && !src.includes('placeholder') && !src.includes('logo') && !src.includes('icon') && !src.includes('spinner') && !src.includes('badge') && !src.includes('data:image/gif') && (im.naturalWidth > 50 || !im.complete)) {
+                        if (src && !seenSrc.has(src) && !isJunk(src) && (im.naturalWidth > 50 || !im.complete)) {
                             seenSrc.add(src); allImages.push(src); break;
                         }
                     }
                 }
                 const imgLinks = document.querySelectorAll('a[href$=".jpg"], a[href$=".png"], a[href$=".webp"], a[href$=".jpeg"]');
-                for (const a of imgLinks) { const href = a.getAttribute('href'); if (href && !seenSrc.has(href) && !href.includes('logo') && !href.includes('icon')) { seenSrc.add(href); allImages.push(href.startsWith('http') ? href : window.location.origin + href); }}
+                for (const a of imgLinks) {
+                    if (a.closest('header, footer, nav')) continue;
+                    const href = a.getAttribute('href');
+                    if (href && !seenSrc.has(href) && !isJunk(href)) { seenSrc.add(href); allImages.push(href.startsWith('http') ? href : window.location.origin + href); }
+                }
 
-                const mainImg = document.querySelector('.product-image img, .main-image img, [class*="product"] img, img');
-                const imageUrl = mainImg && mainImg.src && !mainImg.src.includes('data:image/gif') ? mainImg.src : (allImages[0] || '');
+                const imageUrl = allImages.length > 0 ? allImages[0] : '';
 
                 return { name: nameText, price: priceText, sku: skuText, description, imageUrl, options, images: allImages };
             });
