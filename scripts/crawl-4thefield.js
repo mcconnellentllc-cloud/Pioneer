@@ -39,7 +39,8 @@ async function airtableFetch(path, opts) {
 }
 
 async function getExistingProducts() {
-    const existing = new Map();
+    const byKey = new Map();
+    const allIds = [];
     let offset = null;
     do {
         const params = new URLSearchParams({
@@ -49,15 +50,34 @@ async function getExistingProducts() {
         if (offset) params.set('offset', offset);
         const data = await airtableFetch(`?${params}`);
         for (const r of (data.records || [])) {
-            existing.set(r.fields.SKU || r.fields.Name, r.id);
+            const key = r.fields.SKU || r.fields.Name;
+            byKey.set(key, r.id);
+            allIds.push(r.id);
         }
         offset = data.offset || null;
     } while (offset);
-    return existing;
+    return { byKey, allIds };
 }
 
-async function upsertProducts(products, existing) {
+async function deleteStaleRecords(allExistingIds, matchedIds) {
+    const stale = allExistingIds.filter(id => !matchedIds.has(id));
+    if (stale.length === 0) {
+        console.log('  No stale records to clean up');
+        return;
+    }
+    console.log(`  Deleting ${stale.length} stale records...`);
+    for (let i = 0; i < stale.length; i += 10) {
+        const batch = stale.slice(i, i + 10);
+        const params = batch.map(id => `records[]=${id}`).join('&');
+        await airtableFetch(`?${params}`, { method: 'DELETE' });
+        if (i + 10 < stale.length) await sleep(250);
+    }
+    console.log(`  Deleted: ${stale.length}`);
+}
+
+async function upsertProducts(products, existingByKey) {
     let created = 0, updated = 0;
+    const matchedIds = new Set();
 
     const deduped = new Map();
     for (const p of products) {
@@ -73,7 +93,8 @@ async function upsertProducts(products, existing) {
 
     for (const p of unique) {
         const key = p.SKU || p.Name;
-        const recordId = existing.get(key);
+        const recordId = existingByKey.get(key);
+        if (recordId) matchedIds.add(recordId);
         const fields = {
             Name: p.Name,
             SKU: p.SKU || '',
@@ -124,6 +145,7 @@ async function upsertProducts(products, existing) {
     }
 
     console.log(`  Created: ${created}, Updated: ${updated}`);
+    return matchedIds;
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -397,9 +419,13 @@ async function main() {
     }
 
     console.log('\nSyncing to Airtable...');
-    const existing = await getExistingProducts();
-    console.log(`  Existing records: ${existing.size}`);
-    await upsertProducts(products, existing);
+    const { byKey, allIds } = await getExistingProducts();
+    console.log(`  Existing records: ${allIds.length}`);
+    const matchedIds = await upsertProducts(products, byKey);
+
+    // Clean up stale records (old crawler leftovers with wrong names/no SKU)
+    console.log('\nCleaning up stale records...');
+    await deleteStaleRecords(allIds, matchedIds);
 
     console.log('\nDone!');
 }
