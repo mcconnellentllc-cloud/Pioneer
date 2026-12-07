@@ -1,6 +1,7 @@
 /**
  * 4 The Field Pioneer Merchandise Crawler
  * Uses the Four51 JSON API to fetch product data reliably.
+ * Phase 2 captures per-color product images via DOM interaction.
  *
  * Run via GitHub Actions or: node scripts/crawl-4thefield.js
  * Requires env vars: AIRTABLE_TOKEN, AIRTABLE_BASE
@@ -38,7 +39,8 @@ async function airtableFetch(path, opts) {
 }
 
 async function getExistingProducts() {
-    const existing = new Map();
+    const byKey = new Map();
+    const allIds = [];
     let offset = null;
     do {
         const params = new URLSearchParams({
@@ -48,15 +50,34 @@ async function getExistingProducts() {
         if (offset) params.set('offset', offset);
         const data = await airtableFetch(`?${params}`);
         for (const r of (data.records || [])) {
-            existing.set(r.fields.SKU || r.fields.Name, r.id);
+            const key = r.fields.SKU || r.fields.Name;
+            byKey.set(key, r.id);
+            allIds.push(r.id);
         }
         offset = data.offset || null;
     } while (offset);
-    return existing;
+    return { byKey, allIds };
 }
 
-async function upsertProducts(products, existing) {
+async function deleteStaleRecords(allExistingIds, matchedIds) {
+    const stale = allExistingIds.filter(id => !matchedIds.has(id));
+    if (stale.length === 0) {
+        console.log('  No stale records to clean up');
+        return;
+    }
+    console.log(`  Deleting ${stale.length} stale records...`);
+    for (let i = 0; i < stale.length; i += 10) {
+        const batch = stale.slice(i, i + 10);
+        const params = batch.map(id => `records[]=${id}`).join('&');
+        await airtableFetch(`?${params}`, { method: 'DELETE' });
+        if (i + 10 < stale.length) await sleep(250);
+    }
+    console.log(`  Deleted: ${stale.length}`);
+}
+
+async function upsertProducts(products, existingByKey) {
     let created = 0, updated = 0;
+    const matchedIds = new Set();
 
     const deduped = new Map();
     for (const p of products) {
@@ -72,7 +93,8 @@ async function upsertProducts(products, existing) {
 
     for (const p of unique) {
         const key = p.SKU || p.Name;
-        const recordId = existing.get(key);
+        const recordId = existingByKey.get(key);
+        if (recordId) matchedIds.add(recordId);
         const fields = {
             Name: p.Name,
             SKU: p.SKU || '',
@@ -85,7 +107,8 @@ async function upsertProducts(products, existing) {
             InStock: p.InStock !== false,
             LastCrawled: new Date().toISOString().split('T')[0],
             Options: p.Options || '',
-            Images: p.Images || ''
+            Images: p.Images || '',
+            ColorImages: p.ColorImages || ''
         };
 
         if (recordId) {
@@ -122,6 +145,7 @@ async function upsertProducts(products, existing) {
     }
 
     console.log(`  Created: ${created}, Updated: ${updated}`);
+    return matchedIds;
 }
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -139,12 +163,104 @@ async function fetchApi(page, path) {
     }, path);
 }
 
+async function captureColorImagesForProduct(page, sku) {
+    try {
+        await page.goto(`${SITE}/store/product/${sku}`, {
+            waitUntil: 'networkidle', timeout: 20000
+        });
+        await page.waitForSelector('select', { timeout: 8000 });
+        await sleep(1500);
+
+        const colorOptions = await page.evaluate(() => {
+            const selects = document.querySelectorAll('select');
+            if (!selects.length || typeof angular === 'undefined') return null;
+            let scope = angular.element(selects[0]).scope();
+            while (scope && !scope.customfield) scope = scope.$parent;
+            if (!scope?.customfield) return null;
+            const cf = scope.customfield;
+            if (!cf.DefinesVariant || !/color|colour/i.test(cf.Name)) return null;
+            return cf.Options.map((o, i) => ({ index: i, value: o.Value }));
+        });
+        if (!colorOptions || colorOptions.length === 0) return null;
+
+        const colorMap = {};
+        const selects = await page.$$('select');
+        for (const opt of colorOptions) {
+            await selects[0].selectOption({ value: String(opt.index) });
+            await sleep(1500);
+            const imgUrl = await page.evaluate(() => {
+                let found = null;
+                function walk(scope) {
+                    if (!scope || found) return;
+                    if (scope.LineItem?.Variant?.LargeImageUrl) { found = scope.LineItem.Variant.LargeImageUrl; return; }
+                    walk(scope.$$childHead);
+                    walk(scope.$$nextSibling);
+                }
+                walk(angular.element(document.body).scope().$root);
+                return found;
+            });
+            if (imgUrl) colorMap[opt.value] = imgUrl;
+        }
+
+        const uniqueUrls = new Set(Object.values(colorMap));
+        if (uniqueUrls.size <= 1) return null;
+        return colorMap;
+    } catch (e) {
+        console.log(`    Color image error ${sku}: ${e.message}`);
+        return null;
+    }
+}
+
+async function captureColorImages(products, browser) {
+    const withColors = products.filter(p => {
+        if (!p.Options) return false;
+        try {
+            const opts = JSON.parse(p.Options);
+            return opts.some(o => /color|colour/i.test(o.name));
+        } catch { return false; }
+    });
+    console.log(`\nCapturing per-color images for ${withColors.length} products...`);
+    if (withColors.length === 0) return;
+
+    // Load catalog to establish session for all tabs
+    const setupPage = await browser.newPage();
+    await setupPage.goto(`${SITE}/store/catalog`, { waitUntil: 'networkidle', timeout: 60000 });
+    await sleep(2000);
+    await setupPage.close();
+
+    const PARALLEL = 3;
+    let done = 0;
+    let captured = 0;
+
+    for (let i = 0; i < withColors.length; i += PARALLEL) {
+        const batch = withColors.slice(i, i + PARALLEL);
+        const pages = await Promise.all(batch.map(() => browser.newPage()));
+
+        const results = await Promise.all(batch.map(async (product, j) => {
+            const colorMap = await captureColorImagesForProduct(pages[j], product.SKU);
+            if (colorMap) {
+                product.ColorImages = JSON.stringify(colorMap);
+                return 1;
+            }
+            return 0;
+        }));
+
+        await Promise.all(pages.map(p => p.close()));
+        captured += results.reduce((a, b) => a + b, 0);
+        done += batch.length;
+        if (done % 15 === 0 || done === withColors.length) {
+            console.log(`  ${done}/${withColors.length} products checked, ${captured} with color images`);
+        }
+    }
+    console.log(`  Color images captured: ${captured}`);
+}
+
 async function crawlCatalog() {
     console.log('Launching browser...');
     const browser = await chromium.launch({ headless: true });
-    const page = await browser.newPage();
 
     try {
+        const page = await browser.newPage();
         console.log('Loading catalog to establish session...');
         await page.goto(`${SITE}/store/catalog`, {
             waitUntil: 'networkidle', timeout: 60000
@@ -243,7 +359,8 @@ async function crawlCatalog() {
                 Description: stripHtml(raw.Description),
                 InStock: raw.AllowStdOrders !== false,
                 Options: options.length > 0 ? JSON.stringify(options) : '',
-                Images: images.length > 1 ? JSON.stringify(images) : ''
+                Images: images.length > 1 ? JSON.stringify(images) : '',
+                ColorImages: ''
             });
         }
 
@@ -264,6 +381,11 @@ async function crawlCatalog() {
             }
         }
 
+        await page.close();
+
+        // Phase 2: capture per-color images via DOM interaction
+        await captureColorImages(products, browser);
+
         return products;
     } finally {
         await browser.close();
@@ -281,9 +403,11 @@ async function main() {
     const withPrice = products.filter(p => p.Price);
     const withOptions = products.filter(p => p.Options);
     const withImages = products.filter(p => p.ImageURL);
+    const withColorImages = products.filter(p => p.ColorImages);
     console.log(`  With price: ${withPrice.length}`);
     console.log(`  With options: ${withOptions.length}`);
     console.log(`  With images: ${withImages.length}`);
+    console.log(`  With color images: ${withColorImages.length}`);
     console.log('\nSample products:');
     for (const p of products.slice(0, 3)) {
         console.log(`  ${p.Name} | $${p.Price} | ${p.Options ? 'Has options' : 'No options'} | ${p.ImageURL ? 'Has image' : 'No image'}`);
@@ -295,9 +419,13 @@ async function main() {
     }
 
     console.log('\nSyncing to Airtable...');
-    const existing = await getExistingProducts();
-    console.log(`  Existing records: ${existing.size}`);
-    await upsertProducts(products, existing);
+    const { byKey, allIds } = await getExistingProducts();
+    console.log(`  Existing records: ${allIds.length}`);
+    const matchedIds = await upsertProducts(products, byKey);
+
+    // Clean up stale records (old crawler leftovers with wrong names/no SKU)
+    console.log('\nCleaning up stale records...');
+    await deleteStaleRecords(allIds, matchedIds);
 
     console.log('\nDone!');
 }
