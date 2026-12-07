@@ -17,6 +17,7 @@ on:
           - both
           - 4thefield
           - toolsofmarketing
+          - update-funds
           - audit-4tf
           - audit-tom
 
@@ -66,6 +67,21 @@ jobs:
           TOM_EMAIL: ${{ secrets.TOM_EMAIL }}
           TOM_PASSWORD: ${{ secrets.TOM_PASSWORD }}
         run: node scripts/crawl-toolsofmarketing.js
+
+  update-funds:
+    if: ${{ github.event.inputs.source == 'update-funds' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Update Community Fund Balances
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+        run: node scripts/update-fund-balances.js
 
   audit-4tf:
     if: ${{ github.event.inputs.source == 'audit-4tf' }}
