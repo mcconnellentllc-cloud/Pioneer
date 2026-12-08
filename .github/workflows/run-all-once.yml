@@ -1,0 +1,59 @@
+name: Run All Updates (one-time)
+
+on:
+  push:
+    paths:
+      - '.github/workflows/run-all-once.yml'
+
+jobs:
+  update-funds:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Update Community Fund Balances
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+        run: node scripts/update-fund-balances.js
+
+  crawl-4thefield:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+      - name: Crawl 4 The Field
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+        run: node scripts/crawl-4thefield.js
+
+  crawl-toolsofmarketing:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Install Playwright
+        run: |
+          npm install playwright
+          npx playwright install chromium --with-deps
+      - name: Crawl Tools of Marketing
+        env:
+          AIRTABLE_TOKEN: ${{ secrets.AIRTABLE_TOKEN }}
+          AIRTABLE_BASE: ${{ secrets.AIRTABLE_BASE }}
+          TOM_EMAIL: ${{ secrets.TOM_EMAIL }}
+          TOM_PASSWORD: ${{ secrets.TOM_PASSWORD }}
+        run: node scripts/crawl-toolsofmarketing.js
