@@ -107,9 +107,9 @@ async function upsertProducts(products, existingByKey) {
             InStock: p.InStock !== false,
             LastCrawled: new Date().toISOString().split('T')[0],
             Options: p.Options || '',
-            Images: p.Images || '',
-            ColorImages: p.ColorImages || ''
+            Images: p.Images || ''
         };
+        if (p.ColorImages) fields.ColorImages = p.ColorImages;
 
         if (recordId) {
             toUpdate.push({ id: recordId, fields });
@@ -118,12 +118,31 @@ async function upsertProducts(products, existingByKey) {
         }
     }
 
+    async function sendBatch(method, batch) {
+        try {
+            await airtableFetch('', {
+                method,
+                body: JSON.stringify({ records: batch })
+            });
+        } catch (e) {
+            if (e.message.includes('UNKNOWN_FIELD_NAME') && e.message.includes('ColorImages')) {
+                console.log('    ColorImages field not in table, retrying without it...');
+                for (const rec of batch) {
+                    delete rec.fields.ColorImages;
+                }
+                await airtableFetch('', {
+                    method,
+                    body: JSON.stringify({ records: batch })
+                });
+            } else {
+                throw e;
+            }
+        }
+    }
+
     for (let i = 0; i < toCreate.length; i += 10) {
         const batch = toCreate.slice(i, i + 10);
-        await airtableFetch('', {
-            method: 'POST',
-            body: JSON.stringify({ records: batch })
-        });
+        await sendBatch('POST', batch);
         created += batch.length;
         if (i + 10 < toCreate.length) await sleep(250);
     }
@@ -136,10 +155,7 @@ async function upsertProducts(products, existingByKey) {
     });
     for (let i = 0; i < dedupedUpdates.length; i += 10) {
         const batch = dedupedUpdates.slice(i, i + 10);
-        await airtableFetch('', {
-            method: 'PATCH',
-            body: JSON.stringify({ records: batch })
-        });
+        await sendBatch('PATCH', batch);
         updated += batch.length;
         if (i + 10 < dedupedUpdates.length) await sleep(250);
     }

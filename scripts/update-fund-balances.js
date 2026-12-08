@@ -558,6 +558,7 @@ async function getExistingCustomers() {
 }
 
 function normalize(name) {
+    if (!name) return '';
     return name.toLowerCase().replace(/[^a-z0-9]/g, '');
 }
 
@@ -573,6 +574,7 @@ async function main() {
     // Build normalized lookup for fuzzy matching
     const normalizedLookup = new Map();
     for (const [name, data] of existing) {
+        if (!name) continue;
         normalizedLookup.set(normalize(name), { name, ...data });
     }
 
