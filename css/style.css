@@ -33,12 +33,12 @@
     --font-body: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
 
     --container: 1200px;
-    --radius: 6px;
-    --radius-lg: 12px;
-    --shadow-sm: 0 1px 2px rgba(0,0,0,0.04);
-    --shadow-md: 0 4px 12px rgba(0,0,0,0.06);
-    --shadow-lg: 0 8px 30px rgba(0,0,0,0.08);
-    --shadow-xl: 0 20px 50px rgba(0,0,0,0.12);
+    --radius: 4px;
+    --radius-lg: 4px;
+    --shadow-sm: 0 1px 2px rgba(0,0,0,0.03);
+    --shadow-md: 0 2px 8px rgba(0,0,0,0.05);
+    --shadow-lg: 0 4px 16px rgba(0,0,0,0.06);
+    --shadow-xl: 0 8px 24px rgba(0,0,0,0.08);
     --transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
@@ -528,7 +528,7 @@ a {
     color: var(--white);
     background: var(--green-dark);
     padding: 8px 20px;
-    border-radius: 20px;
+    border-radius: 3px;
     margin-bottom: 20px;
 }
 
