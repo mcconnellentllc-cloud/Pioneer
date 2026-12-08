@@ -489,38 +489,6 @@ const FUND_DATA = {
       { "season": "2026", "units": "97", "earned": "97" }
     ]
   },
-  "Curt Hensley": {
-    "balance": 198,
-    "history": [
-      { "season": "2021", "units": "95", "earned": "95" },
-      { "season": "2022", "units": "142", "earned": "142" },
-      { "season": "2023", "units": "124", "earned": "124" },
-      { "season": "2024", "units": "122", "earned": "122" }
-    ]
-  },
-  "Mollahan Farms": {
-    "balance": 192,
-    "history": [
-      { "season": "2021", "units": "62", "earned": "62" },
-      { "season": "2022", "units": "130", "earned": "130" }
-    ]
-  },
-  "Legg Farms": {
-    "balance": 147,
-    "history": [
-      { "season": "2021", "units": "27", "earned": "27" },
-      { "season": "2022", "units": "33", "earned": "33" },
-      { "season": "2023", "units": "28", "earned": "28" }
-    ]
-  },
-  "Mike Peterson": {
-    "balance": 45,
-    "history": [
-      { "season": "2022", "units": "20", "earned": "20" },
-      { "season": "2023", "units": "25", "earned": "25" },
-      { "season": "2024", "units": "32", "earned": "32" }
-    ]
-  }
 };
 
 function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
@@ -656,11 +624,33 @@ async function main() {
         }
     }
 
+    // Zero out balances for anyone NOT in FUND_DATA who has a non-zero balance
+    const fundNames = new Set(Object.keys(FUND_DATA).map(n => normalize(n)));
+    const toZero = [];
+    for (const [name, data] of existing) {
+        if (!name) continue;
+        const bal = parseFloat(data.fields.FundBalance) || 0;
+        if (bal === 0) continue;
+        if (fundNames.has(normalize(name))) continue;
+        toZero.push({ id: data.id, fields: { FundBalance: 0, FundNote: 'Balance zeroed — not on current fund roster' } });
+        console.log(`  Zero out: ${name} (was $${bal.toFixed(2)})`);
+    }
+    if (toZero.length > 0) {
+        console.log(`\nZeroing ${toZero.length} customers not on current roster...`);
+        for (let i = 0; i < toZero.length; i += 10) {
+            const batch = toZero.slice(i, i + 10);
+            await airtableFetch('', { method: 'PATCH', body: JSON.stringify({ records: batch }) });
+            console.log(`  Batch ${Math.floor(i/10) + 1}: ${batch.length} zeroed`);
+            if (i + 10 < toZero.length) await sleep(250);
+        }
+    }
+
     // Summary
     const totalFund = Object.values(FUND_DATA).reduce((s, d) => s + d.balance, 0);
     console.log(`\n=== Summary ===`);
     console.log(`Updated: ${toUpdate.length} customers`);
     console.log(`Created: ${created.length} customers`);
+    console.log(`Zeroed:  ${toZero.length} customers`);
     console.log(`Total fund distributed: $${totalFund.toLocaleString('en-US', { minimumFractionDigits: 2 })}`);
     console.log('\nDone!');
 }
